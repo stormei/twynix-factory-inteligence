@@ -1,0 +1,311 @@
+/* Shared monitoring presentation. Data transports and saved geometry are unchanged. */
+factory-machine-detail {
+  .asset-workspace .page-heading h1 {
+    font-size: clamp(24px, 2.2vw, 30px);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+  .asset-workspace .page-heading {
+    margin-bottom: 24px;
+  }
+  .asset-workspace .asset-navigation {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .asset-workspace .dashboard-live-widget {
+    border-radius: var(--tx-monitor-panel-radius);
+    box-shadow: none;
+    border: 1px solid var(--tx-border-muted);
+    background: var(--tx-surface-1);
+  }
+  .asset-workspace .dashboard-live-widget--accent {
+    border-top: 2px solid var(--tx-color-primary);
+  }
+  .asset-workspace .dashboard-live-widget--availability {
+    background: var(--tx-surface-1);
+  }
+  .asset-workspace .dashboard-live-value {
+    font-weight: 500;
+  }
+  .asset-workspace .dashboard-live-head h2 {
+    font-weight: 500;
+  }
+  .asset-workspace .machine-view-modes {
+    gap: 4px;
+  }
+  .asset-workspace .machine-view-modes button[aria-pressed='true'] {
+    background: var(--tx-surface-selected);
+    border-bottom-color: var(--tx-color-link);
+    color: var(--tx-color-link);
+  }
+}
+factory-machine-editor {
+  .tab-content {
+    padding: 24px 30px 28px;
+  }
+  .editor-main .editor-section {
+    gap: 20px;
+  }
+  .editor-main .field-grid {
+    gap: 20px 26px;
+  }
+}
+factory-configuration .settings-workspace {
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-md);
+  overflow: clip;
+  background: var(--tx-surface-1);
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+factory-configuration .settings-workspace .settings-nav {
+  background: var(--tx-surface-2);
+  padding-top: 16px;
+}
+factory-configuration .settings-workspace .settings-nav button {
+  font-size: 12px;
+}
+factory-configuration .settings-workspace .settings-nav button.active {
+  background: var(--tx-surface-1);
+  color: var(--tx-text-strong);
+  box-shadow: inset 2px 0 var(--tx-navigation-accent);
+}
+factory-configuration .settings-workspace .settings-content {
+  padding-top: 24px;
+}
+factory-site-dashboards .page-heading h1 {
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+factory-site-dashboards .dashboard-navigation nav {
+  gap: 14px;
+}
+factory-site-dashboards .dashboard-navigation .selected {
+  background: transparent;
+  border-bottom-color: var(--tx-navigation-accent);
+}
+app-reports .results th,
+app-reports .results td {
+  padding: 14px 16px;
+}
+app-reports .results th {
+  background: var(--tx-surface-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+app-reports .results .percentage {
+  font-weight: 500;
+}
+factory-vis-state-timeline .vis-item.factory-state-idle {
+  color: var(--tx-floor-idle-label);
+}
+factory-viewer-assets .asset-tile factory-state-badge .badge {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+  padding-inline: 0;
+  font-weight: 500;
+}
+@media (max-width: 700px) {
+  factory-machine-editor .tab-content {
+    padding: 20px 16px;
+  }
+  factory-configuration .settings-workspace {
+    grid-template-columns: 1fr;
+  }
+  factory-configuration .settings-workspace .settings-content {
+    padding-top: 22px;
+  }
+}
+
+factory-overview {
+  .control-panel {
+    padding: 16px;
+    margin-bottom: 16px;
+    background: var(--tx-surface-2);
+    border: 1px solid var(--tx-border-muted);
+    border-radius: var(--tx-radius-sm);
+  }
+  .control-panel[hidden] {
+    display: none;
+  }
+  .view-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .view-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--tx-text-muted);
+  }
+  .view-options select {
+    width: 150px;
+  }
+  .display-actions {
+    display: flex;
+    margin-left: auto;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+factory-machine-detail .asset-workspace .dashboard-live-widget--state-strip {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: var(--tx-surface-1);
+  .dashboard-live-head {
+    flex: 1;
+  }
+  .dashboard-live-reading {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+  .dashboard-live-time {
+    flex: 1;
+    padding: 0;
+    border: 0;
+    text-align: right;
+  }
+}
+@media (max-width: 600px) {
+  factory-machine-detail .asset-workspace .dashboard-live-widget--state-strip {
+    gap: 10px;
+    flex-wrap: wrap;
+    .dashboard-live-time {
+      flex-basis: 100%;
+    }
+  }
+}
+
+factory-overview {
+  .quiet-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 18px;
+  }
+  .quiet-filters label {
+    display: grid;
+    gap: 6px;
+    color: var(--tx-text-subtle);
+    font-size: 12px;
+  }
+  .quiet-filters .floor-search {
+    width: 260px;
+  }
+  .quiet-filters .floor-search input {
+    padding-left: 12px;
+  }
+  .quiet-filters select {
+    width: 200px;
+  }
+  .quiet-filters > button {
+    margin-left: auto;
+  }
+  .results-context.visually-quiet {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Related setup checks share one strip so the calendar remains the working surface. */
+factory-machine-editor .calendar-calculations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--tx-border-subtle);
+}
+factory-machine-editor .calendar-calculations > * + * {
+  border-left: 1px solid var(--tx-border-subtle);
+}
+@media (max-width: 1100px) {
+  factory-machine-editor .calendar-calculations {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  factory-machine-editor .calendar-calculations > * + * {
+    border-left: 0;
+  }
+}
+
+factory-machine-detail .asset-current-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+factory-machine-detail .asset-current-state time {
+  font-size: 11px;
+  color: var(--tx-text-subtle);
+  white-space: nowrap;
+}
+
+/* Automatic read-mode cards can grow in Gridster's stacked mobile layout. The inline
+   fixed row height is intentionally overridden here; no saved geometry is rewritten. */
+factory-machine-detail
+  .automatic-dashboard.mobile
+  gridster-item:has(.dashboard-live-widget--availability) {
+  height: auto !important;
+}
+factory-machine-detail .automatic-dashboard.mobile .dashboard-live-widget--availability {
+  height: auto;
+  overflow: visible;
+}
+factory-machine-detail .configure-asset-link i {
+  margin-right: 7px;
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  factory-machine-detail .asset-workspace > .page-heading:not(.embedded-heading) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  factory-machine-detail .asset-heading h1 {
+    max-width: calc(100% - 40px);
+  }
+  factory-machine-detail .asset-heading-actions {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  factory-machine-detail .configure-asset-link {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+  }
+  factory-machine-detail .configure-asset-link i {
+    margin: 0;
+  }
+  factory-machine-detail .configure-asset-label {
+    display: none;
+  }
+}
+
+factory-machine-editor .identity-readonly {
+  display: flex;
+  align-items: center;
+  min-height: var(--tx-control-height);
+  color: var(--tx-text-default);
+  font-size: var(--tx-font-size-md);
+  font-weight: 400;
+}
+
+factory-machine-editor .editor-card--new .tab-content {
+  gap: 16px;
+}
+factory-machine-editor .editor-card--new .editor-section + .editor-section {
+  padding-top: 16px;
+}
+factory-machine-editor .editor-card--new .identity-options {
+  padding-block: 10px;
+}

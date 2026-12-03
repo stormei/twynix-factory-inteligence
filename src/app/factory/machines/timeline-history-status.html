@@ -1,0 +1,69 @@
+@if (diagnostic()) {
+  <div class="trend-status">
+    <time [attr.title]="timezone()">{{ rangeCaption() }}</time>
+    @if (following() && connection() !== 'connected') {
+      <span role="status">{{
+        connection() === 'connecting'
+          ? 'Connecting…'
+          : connection() === 'reconnecting'
+            ? 'Reconnecting…'
+            : 'Live unavailable'
+      }}</span>
+    }
+    @if (limitedHistory()) {
+      <details class="history-quality">
+        <summary>Partial history</summary>
+        <div class="popover">
+          <strong>Some history was not loaded</strong>
+          @if (stateLimited()) {
+            <span>State · newest 5,000 samples</span>
+          }
+          @for (lane of lanes(); track lane.signal.id) {
+            @if (lane.limited) {
+              <span>{{ lane.signal.name }} · newest 1,000 samples</span>
+            }
+          }
+          <span>Zoom in, then load detail for that range.</span>
+        </div>
+      </details>
+      <button mat-button (click)="detailRequested.emit()" [disabled]="historyLoading()">
+        Load visible detail
+      </button>
+    }
+  </div>
+  @if (stateError()) {
+    <p class="notice" role="alert">{{ stateError() }}</p>
+  }
+  @for (lane of lanes(); track lane.signal.id) {
+    @if (lane.error) {
+      <p class="notice" role="alert">{{ lane.signal.name }} · {{ lane.error }}</p>
+    }
+  }
+} @else {
+  <div class="range-caption">
+    <time>{{ startLabel() }}</time
+    ><span>–</span><time>{{ endLabel() }}</time
+    ><span>{{ timezone() }}</span
+    ><span>Recorded history</span>
+  </div>
+  @if (stateLoading()) {
+    <p class="notice" role="status">Loading state history…</p>
+  }
+  @if (stateError()) {
+    <p class="notice" role="alert">{{ stateError() }}</p>
+  }
+  @if (stateLimited()) {
+    <p class="notice" role="status">State: newest 5,000 samples · Select a shorter range</p>
+  }
+  @for (lane of lanes(); track lane.signal.id) {
+    @if (lane.error || lane.limited || lane.loading) {
+      <p class="notice" [attr.role]="lane.error ? 'alert' : 'status'">
+        {{ lane.signal.name }} ·
+        {{
+          lane.error ||
+            (lane.loading ? 'Loading…' : 'Newest 1,000 samples · Select a shorter range')
+        }}
+      </p>
+    }
+  }
+}

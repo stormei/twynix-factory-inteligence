@@ -1,0 +1,40 @@
+.card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 17px 13px;
+}
+.step-index {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--tx-surface-2);
+  color: var(--tx-text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+}
+.card-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+.card-heading h2,
+.outputs-heading h2 {
+  color: var(--tx-text-strong);
+  font-size: 13px;
+  font-weight: var(--tx-font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.card-heading p {
+  margin-top: 4px;
+  color: var(--tx-text-subtle);
+  font-size: 11px;
+  line-height: 1.4;
+}

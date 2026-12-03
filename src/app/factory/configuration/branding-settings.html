@@ -1,0 +1,144 @@
+<div class="settings-content" [formGroup]="form()">
+  <h2>Branding</h2>
+  <div class="field-grid">
+    <label class="twx-field"
+      ><span>Organization name *</span
+      ><input matInput class="twx-input" formControlName="organizationName" maxlength="60"
+    /></label>
+    <label class="twx-field"
+      ><span>Application name *</span
+      ><input matInput class="twx-input" formControlName="productName" maxlength="60"
+    /></label>
+    <label class="twx-field"
+      ><span>Monogram (optional)</span
+      ><input
+        matInput
+        class="twx-input monogram-input"
+        formControlName="monogram"
+        aria-label="Monogram (optional)"
+        maxlength="4"
+      />
+      @if (form().controls.monogram.value) {
+        <button mat-button type="button" (click)="form().controls.monogram.setValue('')">
+          Remove monogram
+        </button>
+      }
+    </label>
+  </div>
+  <div class="brand-visibility" role="group" aria-label="Brand name visibility">
+    <label
+      ><input type="checkbox" formControlName="showOrganizationName" /> Show organization
+      name</label
+    >
+    <label><input type="checkbox" formControlName="showProductName" /> Show application name</label>
+  </div>
+  <div class="logo-settings">
+    <h3>Logo <small>Optional</small></h3>
+    <div class="logo-actions">
+      <label class="logo-upload"
+        ><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i
+        >{{ uploading() ? 'Loading…' : 'Upload logo'
+        }}<input
+          type="file"
+          accept="image/svg+xml,image/png,image/jpeg,image/webp,.svg"
+          [disabled]="uploading()"
+          (change)="logoUploaded.emit($event)"
+      /></label>
+      @if (logo()) {
+        <button mat-button type="button" (click)="logoRemoved.emit()">Remove logo</button>
+      }
+    </div>
+    <p class="field-help">SVG, PNG, JPEG or WebP · Up to 256 KB</p>
+    @if (logo()) {
+      <div class="logo-size-controls" aria-label="Logo sizes">
+        <label class="logo-size-control"
+          ><span
+            >Topbar <output>{{ form().controls.topbarLogoScale.value }}%</output></span
+          ><input
+            type="range"
+            formControlName="topbarLogoScale"
+            aria-label="Topbar logo size"
+            min="50"
+            max="150"
+            step="10"
+        /></label>
+        <label class="logo-size-control"
+          ><span
+            >Login page <output>{{ form().controls.loginLogoScale.value }}%</output></span
+          ><input
+            type="range"
+            formControlName="loginLogoScale"
+            aria-label="Login page logo size"
+            min="50"
+            max="300"
+            step="10"
+        /></label>
+      </div>
+      <button
+        mat-button
+        type="button"
+        class="reset-logo-size"
+        (click)="form().patchValue({ topbarLogoScale: 100, loginLogoScale: 100 })"
+        [disabled]="
+          form().controls.topbarLogoScale.value === 100 &&
+          form().controls.loginLogoScale.value === 100
+        "
+      >
+        Reset sizes
+      </button>
+    }
+  </div>
+  <aside class="settings-preview">
+    <span class="preview-label">{{ logo() ? 'Topbar preview' : 'Preview' }}</span>
+    <div
+      class="brand-preview"
+      [style.background]="form().controls.headerSurface.value"
+      aria-label="Brand preview"
+    >
+      @if (logo()) {
+        <factory-brand-logo
+          [src]="logo()"
+          [scale]="form().controls.topbarLogoScale.value"
+          context="topbar"
+          alt="Topbar logo preview"
+        />
+      } @else if (form().controls.monogram.value.trim()) {
+        <b class="preview-monogram">{{ form().controls.monogram.value }}</b>
+      }
+      @if (form().controls.showOrganizationName.value || form().controls.showProductName.value) {
+        <div>
+          @if (form().controls.showOrganizationName.value) {
+            <strong>{{ form().controls.organizationName.value }}</strong>
+          }
+          @if (form().controls.showProductName.value) {
+            <small>{{ form().controls.productName.value }}</small>
+          }
+        </div>
+      }
+    </div>
+    @if (logo()) {
+      <span class="preview-label">Login page preview</span>
+      <div
+        class="brand-preview login-brand-preview"
+        [style.background]="form().controls.headerSurface.value"
+        aria-label="Login branding preview"
+      >
+        <factory-brand-logo
+          [src]="logo()"
+          [scale]="form().controls.loginLogoScale.value"
+          context="login"
+          alt="Login logo preview"
+        />
+        @if (form().controls.showOrganizationName.value) {
+          <strong>{{ form().controls.organizationName.value }}</strong>
+        }
+        @if (form().controls.showProductName.value) {
+          <span class="login-preview-title">{{ form().controls.productName.value }}</span>
+        }
+      </div>
+    }
+  </aside>
+  @if (error()) {
+    <p class="failure" role="alert">{{ error() }}</p>
+  }
+</div>

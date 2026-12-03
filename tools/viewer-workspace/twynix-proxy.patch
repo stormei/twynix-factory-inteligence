@@ -1,0 +1,173 @@
+diff --git a/app.js b/app.js
+--- a/app.js
++++ b/app.js
+@@ -13,6 +13,7 @@
+ const helmet = require('helmet'); // ← MUST-DO: security headers
+ const { createTwynixOplogRouter, createOplogEmitter } = require('./src/twynix-oplog');
+ const { createCameraAssetsRouter } = require('./src/camera-assets');
++const { createViewerWorkspaceRouter } = require('./src/factory-viewers.cjs');
+ const { createAlarmAckGuard } = require('./src/alarm-ack-guard');
+ const { createTelemetryWriteGuard } = require('./src/telemetry-write-policy');
+ const { createTrendQueryHandler } = require('./src/iotdb-trend-query');
+@@ -1504,6 +1505,8 @@
+   req.__twynixAuth = { tenantId, userId };
+   return { userToken, userId, tenantId };
+ }
++
++app.use(createViewerWorkspaceRouter({express,ax,base:config.THINGSBOARD_URL,requireValidUser,getAdminToken}));
+ 
+ app.use(createTwynixOplogRouter({
+   config,
+diff --git a/src/factory-viewers.cjs b/src/factory-viewers.cjs
+new file mode 100644
+--- /dev/null
++++ b/src/factory-viewers.cjs
+@@ -0,0 +1,64 @@
++'use strict';
++const {parseViewerWorkspace}=require('./viewer-workspace-model.cjs');
++const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
++const locks=new Set();
++function tenantWrite(p){return [p?.genericPermissions?.ALL,p?.genericPermissions?.TENANT].some(ops=>Array.isArray(ops)&&ops.some(x=>x==='WRITE'||x==='ALL'));}
++function createViewerWorkspaceRouter({express,ax,base,requireValidUser,getAdminToken}){
++ const router=express.Router();
++ router.get('/api/factory/viewer-workspace',async(req,res)=>{
++  const auth=await requireValidUser(req,res);if(!auth)return;
++  try {
++   // Existing server credential reads only the verified caller's presentation profile.
++   const token=await getAdminToken();const headers={'X-Authorization':'Bearer '+token};
++   const user=(await ax.get(base+'/api/user/'+auth.userId,{headers,timeout:15000})).data;
++   if(user.tenantId?.id!==auth.tenantId)return res.status(403).json({error:'Account scope could not be verified.'});
++   const rows=(await ax.get(base+'/api/plugins/telemetry/USER/'+auth.userId+'/values/attributes/SERVER_SCOPE?keys=viewerWorkspace',{headers,timeout:15000})).data;
++   return res.json(parseViewerWorkspace(rows.find(r=>r.key==='viewerWorkspace')?.value));
++  }catch(e){return res.status(503).json({error:'Viewer assignments are unavailable.'});}
++ });
++ router.put('/api/factory/viewers/:userId/workspace',express.json({limit:'48kb'}),async(req,res)=>{
++  const auth=await requireValidUser(req,res);if(!auth)return;
++  const id=req.params.userId;if(!UUID.test(id))return res.status(400).json({error:'Invalid user.'});
++  const key=auth.tenantId+':'+id;
++  if(locks.has(key))return res.status(409).json({error:'Another assignment save is running. Reload before retrying.'});
++  locks.add(key);
++  const headers={'X-Authorization':'Bearer '+auth.userToken};
++  const get=async path=>(await ax.get(base+path,{headers,timeout:15000})).data;
++  try{
++   const grants=await get('/api/permissions/allowedPermissions');
++   if(!tenantWrite(grants.userPermissions))return res.status(403).json({error:'Tenant configuration permission required.'});
++   if(!req.body || Object.keys(req.body).some(k=>!['profile','expected'].includes(k)))return res.status(400).json({error:'Invalid assignment payload.'});
++   const profile=parseViewerWorkspace(req.body.profile),expected=parseViewerWorkspace(req.body.expected);
++   if(!profile)return res.status(400).json({error:'A viewer profile is required.'});
++   const user=await get('/api/user/'+id);
++   if(user.tenantId?.id!==auth.tenantId)return res.status(404).json({error:'User unavailable.'});
++   const path='/api/plugins/telemetry/USER/'+id;
++   const read=async()=>{
++    const rows=await get(path+'/values/attributes/SERVER_SCOPE?keys=viewerWorkspace');
++    return parseViewerWorkspace(rows.find(r=>r.key==='viewerWorkspace')?.value);
++   };
++   if(JSON.stringify(await read())!==JSON.stringify(expected))return res.status(409).json({error:'Assignments changed. Reload before saving.'});
++   // Validate metadata with the administrator caller; this never creates native grants.
++   for(let offset=0;offset<profile.assets.length;offset+=4){
++    await Promise.all(profile.assets.slice(offset,offset+4).map(async assignment=>{
++     const asset=await get('/api/asset/'+assignment.assetId);
++     if(asset.type!=='MACHINE')throw new Error('Assignments require a machine asset.');
++     const attrs=await get('/api/plugins/telemetry/ASSET/'+assignment.assetId+'/values/attributes/SERVER_SCOPE?keys=presentation');
++     const raw=attrs.find(r=>r.key==='presentation')?.value || {};
++     const presentation=typeof raw==='string'?JSON.parse(raw):raw;
++     const dashboards=presentation.dashboards || (presentation.dashboard?[{...presentation.dashboard,id:'default-dashboard'}]:[]);
++     if(assignment.dashboardIds.some(d=>d!=='__automatic'&&!dashboards.some(x=>x.id===d)))throw new Error('An assigned dashboard is no longer available.');
++    }));
++   }
++   await ax.post(base+path+'/SERVER_SCOPE',{viewerWorkspace:profile},{headers,timeout:15000});
++   const verified=await read();
++   if(JSON.stringify(verified)!==JSON.stringify(profile))return res.status(502).json({error:'Assignments written but readback did not match. Reload before retrying.'});
++   res.json(verified);
++  }catch(e){
++   const status=e.response?.status;
++   res.status(status===403?403:status===404?404:status===401?401:400).json({error:status?'ThingsBoard could not complete the assignment request.':e.message || 'Assignments could not be saved.'});
++  }finally{locks.delete(key);}
++ });
++ return router;
++}
++module.exports={createViewerWorkspaceRouter,tenantWrite};
+diff --git a/src/viewer-workspace-model.cjs b/src/viewer-workspace-model.cjs
+new file mode 100644
+--- /dev/null
++++ b/src/viewer-workspace-model.cjs
+@@ -0,0 +1,48 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.parseViewerWorkspace = parseViewerWorkspace;
++exports.viewerAllowsAsset = viewerAllowsAsset;
++exports.viewerAllowsDashboard = viewerAllowsDashboard;
++const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
++function parseViewerWorkspace(value) {
++    if (value == null)
++        return null;
++    const p = value;
++    if (p.schemaVersion !== 1 || !Array.isArray(p.assets) || p.assets.length > 50)
++        throw new Error('Invalid viewer assignments.');
++    const ids = new Set();
++    for (const a of p.assets) {
++        if (!UUID.test(a.assetId) ||
++            ids.has(a.assetId) ||
++            !Array.isArray(a.dashboardIds) ||
++            a.dashboardIds.length < 1 ||
++            a.dashboardIds.length > 20 ||
++            new Set(a.dashboardIds).size !== a.dashboardIds.length ||
++            a.dashboardIds.some((id) => typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)))
++            throw new Error('Choose unique assets and at least one dashboard for each asset.');
++        ids.add(a.assetId);
++    }
++    if (p.landing !== null &&
++        (!p.landing ||
++            !p.assets.some((a) => a.assetId === p.landing?.assetId && a.dashboardIds.includes(p.landing.dashboardId))))
++        throw new Error('Landing dashboard must be assigned.');
++    if (!p.display ||
++        typeof p.display.rotate !== 'boolean' ||
++        !Number.isInteger(p.display.intervalSeconds) ||
++        p.display.intervalSeconds < 30 ||
++        p.display.intervalSeconds > 3600)
++        throw new Error('Display rotation must be between 30 and 3600 seconds.');
++    return {
++        schemaVersion: 1,
++        assets: p.assets.map((a) => ({ assetId: a.assetId, dashboardIds: [...a.dashboardIds] })),
++        landing: p.landing ? { assetId: p.landing.assetId, dashboardId: p.landing.dashboardId } : null,
++        display: { rotate: p.display.rotate, intervalSeconds: p.display.intervalSeconds },
++    };
++}
++function viewerAllowsAsset(profile, assetId) {
++    return profile === null || profile.assets.some((a) => a.assetId === assetId);
++}
++function viewerAllowsDashboard(profile, assetId, dashboardId) {
++    return (profile === null ||
++        !!profile.assets.find((a) => a.assetId === assetId)?.dashboardIds.includes(dashboardId));
++}
+diff --git a/src/factory-viewers.test.cjs b/src/factory-viewers.test.cjs
+new file mode 100644
+--- /dev/null
++++ b/src/factory-viewers.test.cjs
+@@ -0,0 +1,26 @@
++const {test}=require('node:test');const assert=require('node:assert/strict');
++const {tenantWrite}=require('./factory-viewers.cjs');const {parseViewerWorkspace}=require('./viewer-workspace-model.cjs');
++test('only merged native tenant writes permit configuration',()=>{assert.equal(tenantWrite({genericPermissions:{TENANT:['WRITE']}}),true);assert.equal(tenantWrite({genericPermissions:{USER:['WRITE_ATTRIBUTES']}}),false);assert.equal(tenantWrite({groupPermissions:{x:{entityType:'TENANT',operations:['ALL']}}}),false);});
++test('empty assignment is explicit; invalid landing cannot expand scope',()=>{const p={schemaVersion:1,assets:[],landing:null,display:{rotate:false,intervalSeconds:60}};assert.equal(parseViewerWorkspace(p).assets.length,0);assert.throws(()=>parseViewerWorkspace({...p,landing:{assetId:'x',dashboardId:'__automatic'}}));assert.throws(()=>parseViewerWorkspace({...p,display:{rotate:true,intervalSeconds:1}}));});
++function fixture(grants,tenant='t'){
++ let handler,writes=0,current=null;
++ const ax={get:async url=>({data:url.endsWith('allowedPermissions')?{userPermissions:grants}:url.includes('/api/user/')?{tenantId:{id:tenant}}:url.includes('/api/asset/')?{type:'MACHINE'}:url.includes('keys=presentation')?[{key:'presentation',value:{}}]:current?[{key:'viewerWorkspace',value:current}]:[]}),post:async(url,data)=>{writes++;current=data.viewerWorkspace;return {};}};
++ require('./factory-viewers.cjs').createViewerWorkspaceRouter({express:{Router:()=>({get:()=>{},put:(...args)=>{handler=args.at(-1);}}),json:()=>()=>{}},ax,base:'http://tb',requireValidUser:async()=>({tenantId:'t',userId:'admin',userToken:'test'})});
++ const response={code:200,body:null,status(c){this.code=c;return this;},json(b){this.body=b;return this;}};
++ return {run:async body=>{await handler({params:{userId:'00000000-0000-0000-0000-000000000002'},body},response);return {response,writes};}};
++}
++const p={schemaVersion:1,assets:[],landing:null,display:{rotate:false,intervalSeconds:60}};
++test('cross-tenant profiles and unprivileged callers never write',async()=>{
++ let r=await fixture({genericPermissions:{USER:['ALL']}}).run({profile:p,expected:null});assert.equal(r.response.code,403);assert.equal(r.writes,0);
++ r=await fixture({genericPermissions:{TENANT:['WRITE']}},'foreign').run({profile:p,expected:null});assert.equal(r.response.code,404);assert.equal(r.writes,0);
++});
++test('verified save preserves exact presentation scope and detects stale expected values',async()=>{
++ const f=fixture({genericPermissions:{TENANT:['WRITE']}});let r=await f.run({profile:p,expected:null});assert.equal(r.response.code,200);assert.deepEqual(r.response.body,p);
++ r=await f.run({profile:{...p,display:{rotate:true,intervalSeconds:60}},expected:null});assert.equal(r.response.code,409);assert.equal(r.writes,1);
++});
++test('own-profile service read never uses a caller-supplied target and checks tenant',async()=>{
++ let handler;const urls=[];const ax={get:async url=>{urls.push(url);return {data:url.includes('/api/user/')?{tenantId:{id:'t'}}:[{key:'viewerWorkspace',value:p}]};}};
++ require('./factory-viewers.cjs').createViewerWorkspaceRouter({express:{Router:()=>({get:(path,h)=>handler=h,put:()=>{}}),json:()=>()=>{}},ax,base:'http://tb',getAdminToken:async()=> 'internal',requireValidUser:async()=>({tenantId:'t',userId:'mine',userToken:'caller'})});
++ const res={status(c){this.code=c;return this;},json(b){this.body=b;return this;}};
++ await handler({query:{userId:'foreign'}},res);assert.deepEqual(res.body,p);assert.ok(urls.every(u=>!u.includes('foreign')));assert.ok(urls.some(u=>u.includes('/USER/mine/')));
++});

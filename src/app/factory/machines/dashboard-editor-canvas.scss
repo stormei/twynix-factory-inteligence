@@ -1,0 +1,217 @@
+.drag-handle {
+  display: grid;
+  width: 25px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--tx-radius-sm);
+  background: transparent;
+  color: var(--tx-text-subtle);
+  cursor: grab;
+}
+.canvas-area {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--tx-surface-2);
+}
+.canvas-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dashboard-canvas {
+  max-width: 100%;
+  display: block;
+  min-height: 600px;
+  width: 100%;
+  background: var(--tx-surface-2);
+  border-radius: var(--tx-radius-sm);
+}
+.canvas-area {
+  position: relative;
+}
+.canvas-empty {
+  position: absolute;
+  inset: 90px 20px auto;
+  pointer-events: none;
+}
+.canvas-widget {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  cursor: grab;
+}
+gridster-item {
+  background: transparent;
+}
+.canvas-widget--accent {
+  border-top: 3px solid var(--tx-color-primary);
+  background: var(--tx-surface-1);
+}
+.canvas-widget--selected {
+  outline: 2px solid var(--tx-color-primary);
+  outline-offset: 1px;
+}
+.widget-topline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.widget-actions {
+  display: flex;
+  margin-left: auto;
+}
+.widget-actions button {
+  width: 30px;
+  height: 30px;
+  color: var(--tx-text-subtle);
+}
+.widget-actions i {
+  font-size: 12px;
+}
+.canvas-widget h3 {
+  overflow: hidden;
+  margin: 8px 0 14px;
+  color: var(--tx-text-muted);
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.widget-value-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.widget-value-preview small {
+  color: var(--tx-text-subtle);
+  font-size: 10px;
+}
+.value-placeholder {
+  color: var(--tx-text-strong);
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.gauge-preview {
+  display: grid;
+  width: 50px;
+  height: 32px;
+  place-items: center;
+  color: var(--tx-color-link);
+  font-size: 25px;
+}
+.state-preview {
+  padding: 5px 8px;
+  border: 1px solid var(--tx-border-success);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-success);
+  color: var(--tx-text-success);
+  font-size: 13px;
+  font-weight: 700;
+}
+.activity-preview {
+  color: var(--tx-text-success);
+  font-size: 19px;
+  font-weight: 650;
+}
+.widget-binding i {
+  margin-right: 4px;
+}
+.canvas-empty {
+  display: grid;
+  min-height: 270px;
+  grid-column: 1 / -1;
+  align-content: center;
+  justify-items: center;
+  gap: 9px;
+  color: var(--tx-text-subtle);
+  font-size: 12px;
+  text-align: center;
+}
+.canvas-empty strong {
+  color: var(--tx-text-default);
+  font-size: 14px;
+}
+.empty-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 3px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tx-surface-selected);
+  color: var(--tx-color-link);
+  font-size: 17px;
+}
+.builder-notice {
+  margin: 12px 0 0;
+  color: var(--tx-text-warning);
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .canvas-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+.canvas-widget:has(factory-numeric-widget) {
+  display: flex;
+  flex-direction: column;
+}
+.widget-value-preview:has(factory-numeric-widget) {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+.canvas-widget {
+  user-select: none;
+}
+.canvas-widget:active {
+  cursor: grabbing;
+}
+.canvas-widget factory-numeric-widget {
+  pointer-events: none;
+}
+.widget-actions {
+  cursor: default;
+}
+.canvas-area {
+  padding: 12px;
+}
+.canvas-widget h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--tx-text-default);
+  font-size: 13px;
+}
+.widget-topline {
+  margin-bottom: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .widget-actions,
+  .drag-handle {
+    opacity: 0;
+  }
+  .canvas-widget:hover .widget-actions,
+  .canvas-widget:focus-within .widget-actions,
+  .canvas-widget--selected .widget-actions,
+  .canvas-widget:hover .drag-handle,
+  .canvas-widget:focus-within .drag-handle,
+  .canvas-widget--selected .drag-handle {
+    opacity: 1;
+  }
+}
+
+.builder-error {
+  padding: 28px;
+  color: var(--tx-text-danger);
+}

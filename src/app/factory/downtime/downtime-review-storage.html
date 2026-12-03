@@ -1,0 +1,41 @@
+@if (usage(); as storage) {
+  @if (storage.days) {
+    <details class="review-storage">
+      <summary>
+        Review storage
+        @if (storage.nearLimit) {
+          <span>Near POC limit</span>
+        }
+      </summary>
+      <div class="storage-content">
+        <dl>
+          <div>
+            <dt>Loaded JSON size</dt>
+            <dd>{{ (storage.bytes / 1000).toFixed(1) }} kB</dd>
+          </div>
+          <div>
+            <dt>Days stored</dt>
+            <dd>{{ storage.days }} / {{ storageReference.days }}</dd>
+          </div>
+          <div>
+            <dt>Largest day</dt>
+            <dd>{{ storage.largestDay }} / {{ storageReference.eventsPerDay }} intervals</dd>
+          </div>
+          <div>
+            <dt>Annotation revisions</dt>
+            <dd>{{ storage.revisions }}</dd>
+          </div>
+        </dl>
+        <p>Stored size depends on proxy encoding. Downloading does not free storage.</p>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="downloadRequested.emit()"
+          [disabled]="busy()"
+        >
+          <i class="fa-solid fa-download" aria-hidden="true"></i> Download saved review
+        </button>
+      </div>
+    </details>
+  }
+}

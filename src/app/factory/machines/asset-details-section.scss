@@ -1,0 +1,39 @@
+@use './asset-section-foundation';
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+.field-grid__wide {
+  grid-column: 1 / -1;
+}
+.identity-options > summary {
+  cursor: pointer;
+}
+#new-asset-customization > .field-grid {
+  margin-top: 16px;
+}
+.asset-location-field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.asset-location-field > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--tx-text-default);
+}
+.asset-location-field > div > span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+  .field-grid__wide {
+    grid-column: auto;
+  }
+}

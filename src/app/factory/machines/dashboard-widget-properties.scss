@@ -1,0 +1,44 @@
+.settings-panel {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  width: min(320px, calc(100% - var(--palette-width)));
+  padding: 18px 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--tx-border-muted);
+  background: var(--tx-surface-1);
+  box-shadow: var(--tx-shadow-overlay);
+}
+.settings-panel .panel-heading {
+  margin-bottom: 20px;
+}
+.settings-panel .panel-heading > div {
+  display: grid;
+  gap: 4px;
+}
+.settings-panel .panel-heading span {
+  width: fit-content;
+  padding: 4px 6px;
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-3);
+  color: var(--tx-text-muted);
+}
+@container machine-dashboard (max-width: 520px) {
+  .settings-panel--palette-open {
+    width: 100%;
+  }
+}
+.property-disclosure {
+  margin-top: 18px;
+  border-top: 1px solid var(--tx-border-muted);
+  padding-top: 14px;
+}
+.property-disclosure summary {
+  cursor: pointer;
+  color: var(--tx-text-secondary);
+  font-size: 12px;
+}
+.property-disclosure .field-row {
+  margin-top: 14px;
+}

@@ -1,0 +1,116 @@
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.field > span,
+.field-group legend {
+  color: var(--tx-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.field input,
+.field select {
+  width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--tx-border-default);
+  border-radius: var(--tx-radius-xs);
+  outline: none;
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+  font: inherit;
+  font-size: 12px;
+}
+.field input:focus,
+.field select:focus {
+  border-color: var(--tx-color-primary);
+  box-shadow: var(--tx-focus-ring);
+}
+.field select:disabled {
+  background: var(--tx-surface-2);
+  color: var(--tx-text-subtle);
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field-group {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+.field-group legend {
+  margin-bottom: 8px;
+}
+.appearance-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.appearance-sample {
+  display: grid;
+  gap: 7px;
+  padding: 7px;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-muted);
+  cursor: pointer;
+  font-size: 10px;
+  text-align: left;
+}
+.appearance-sample.active {
+  border-color: var(--tx-color-primary);
+  box-shadow: none;
+}
+.appearance-sample > span {
+  height: 27px;
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: 3px;
+  background: var(--tx-surface-1);
+}
+.appearance-sample--accent > span {
+  border-top: 3px solid var(--tx-color-primary);
+  background: var(--tx-surface-selected);
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--tx-text-danger);
+}
+.error {
+  color: var(--tx-text-danger);
+  font-size: 12px;
+  margin: -8px 0 16px;
+}
+
+.inherited-measurement {
+  margin: -4px 0 16px;
+  padding: 10px 0;
+  border-block: 1px solid var(--tx-border-subtle);
+  display: grid;
+  gap: 8px;
+}
+.inherited-measurement div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+}
+.inherited-measurement dt {
+  color: var(--tx-text-muted);
+}
+.inherited-measurement dd {
+  margin: 0;
+  color: var(--tx-text-default);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.signal-details .inherited-measurement {
+  border: 0;
+  margin: 0;
+}

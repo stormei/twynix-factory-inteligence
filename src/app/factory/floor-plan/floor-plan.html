@@ -1,0 +1,541 @@
+<twx-editor-toolbar class="floor-toolbar" label="Floor layout tools" [spread]="true">
+  <label class="factory-select"
+    >Site<select
+      class="twx-input"
+      #factorySelect
+      [ngModel]="factoryId()"
+      (ngModelChange)="changeFactory($event, factorySelect)"
+      [disabled]="busy()"
+    >
+      <option value="" disabled>Choose site</option>
+      @for (f of factories(); track f.id) {
+        <option [value]="f.id">{{ f.label || f.name }}</option>
+      }
+    </select></label
+  >
+  <div class="view-controls">
+    @if (editing()) {
+      <button
+        mat-button
+        type="button"
+        [attr.aria-pressed]="rulersVisible()"
+        (click)="rulersVisible.set(!rulersVisible())"
+      >
+        <i class="fa-solid fa-ruler-combined" aria-hidden="true"></i> Rulers
+      </button>
+    }
+    <button mat-button (click)="fitContent()" [disabled]="!plan().items.length">Fit content</button>
+    @if (!readOnly()) {
+      <button
+        mat-icon-button
+        [attr.aria-label]="fullscreen() ? 'Exit fullscreen' : 'Fullscreen floor layout'"
+        (click)="toggleFullscreen()"
+      >
+        <i [class]="fullscreen() ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+      </button>
+    }
+    <button mat-icon-button aria-label="Zoom out" (click)="zoom(1.25)">
+      <i class="fa-solid fa-minus"></i></button
+    ><button mat-button (click)="fit()">Fit canvas</button
+    ><button mat-icon-button aria-label="Zoom in" (click)="zoom(0.8)">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+  </div>
+  <div class="actions">
+    @if (editing()) {
+      <span class="save-status">{{ dirty() ? 'Unsaved changes' : 'No changes' }}</span
+      ><button
+        mat-icon-button
+        aria-label="Undo"
+        (click)="undo()"
+        [disabled]="!history().length || busy()"
+      >
+        <i class="fa-solid fa-rotate-left"></i></button
+      ><button
+        mat-icon-button
+        aria-label="Redo"
+        (click)="redo()"
+        [disabled]="!future().length || busy()"
+      >
+        <i class="fa-solid fa-rotate-right"></i></button
+      ><button mat-button (click)="cancel()" [disabled]="busy()">Discard</button
+      ><button mat-flat-button (click)="save()" [disabled]="!dirty() || busy() || uploading()">
+        {{ busy() ? 'Saving…' : 'Save layout' }}
+      </button>
+    } @else {
+      <button
+        mat-icon-button
+        aria-label="Refresh site layouts"
+        (click)="initialize()"
+        [disabled]="busy()"
+      >
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+      @if (canEdit()) {
+        <button mat-button (click)="createFactory()" [disabled]="busy()">New site</button
+        ><button
+          mat-stroked-button
+          (click)="editing.set(true); tool.set('select')"
+          [disabled]="!factoryId() || busy()"
+        >
+          <i class="fa-solid fa-pen"></i> Edit layout
+        </button>
+      }
+    }
+  </div>
+</twx-editor-toolbar>
+@if (error()) {
+  <p class="error" role="alert">
+    {{ error() }}
+    @if (editing()) {
+      <button mat-button (click)="reload()" [disabled]="busy()">Reload saved layout</button>
+    }
+  </p>
+}
+@if (busy() && !editing()) {
+  <p role="status">Loading floor layout…</p>
+}
+@if (!factoryId() && !busy()) {
+  <div class="empty">
+    <i class="fa-solid fa-map"></i>
+    <h2>No floor layout</h2>
+    @if (canEdit()) {
+      <button mat-flat-button (click)="createFactory()">Create site</button>
+    }
+  </div>
+}
+@if (metricData.error()) {
+  <p class="error" role="status">{{ metricData.error() }}</p>
+}
+@if (assetImages.failed()) {
+  <p class="error" role="status">
+    Some asset images are unavailable. State markers remain visible.
+  </p>
+}
+@if (factoryId()) {
+  <div class="floor-workspace" [class.editing]="editing()" [class.palette-hidden]="!paletteOpen()">
+    @if (editing()) {
+      <aside class="palette">
+        <header>
+          <strong>Layout tools</strong
+          ><button
+            mat-icon-button
+            (click)="paletteOpen.set(!paletteOpen())"
+            [attr.aria-label]="paletteOpen() ? 'Collapse palette' : 'Expand palette'"
+          >
+            <i [class]="'fa-solid ' + (paletteOpen() ? 'fa-angles-left' : 'fa-angles-right')"></i>
+          </button>
+        </header>
+        @if (paletteOpen()) {
+          <div class="tools" role="group" aria-label="Drawing tools">
+            <button mat-button [class.active]="tool() === 'select'" (click)="tool.set('select')">
+              <i class="fa-solid fa-arrow-pointer"></i> Select</button
+            ><button mat-button [class.active]="tool() === 'pan'" (click)="tool.set('pan')">
+              <i class="fa-solid fa-hand"></i> Pan</button
+            ><button mat-button [class.active]="tool() === 'wall'" (click)="tool.set('wall')">
+              <i class="fa-solid fa-grip-lines"></i> Wall</button
+            ><button mat-button [class.active]="tool() === 'area'" (click)="tool.set('area')">
+              <i class="fa-regular fa-square"></i> Area</button
+            ><button mat-button [class.active]="tool() === 'label'" (click)="tool.set('label')">
+              <i class="fa-solid fa-font"></i> Label
+            </button>
+          </div>
+          <label class="snap"
+            ><input type="checkbox" [ngModel]="snap()" (ngModelChange)="snap.set($event)" /> Snap to
+            grid</label
+          >
+          <details>
+            <summary>Canvas size</summary>
+            <label
+              >Width<input
+                class="twx-input"
+                [disabled]="busy()"
+                type="number"
+                [ngModel]="plan().width"
+                (change)="resize('width', $any($event.target).value)" /></label
+            ><label
+              >Height<input
+                class="twx-input"
+                [disabled]="busy()"
+                type="number"
+                [ngModel]="plan().height"
+                (change)="resize('height', $any($event.target).value)"
+            /></label>
+          </details>
+          <div class="tools additions">
+            <button mat-button (click)="addMeasurement()" [disabled]="busy() || uploading()">
+              <i class="fa-solid fa-gauge-high"></i> Widget
+            </button>
+            <button mat-button (click)="bitmapInput.click()" [disabled]="busy() || uploading()">
+              <i class="fa-regular fa-image"></i> {{ uploading() ? 'Loading…' : 'Bitmap' }}
+            </button>
+            <input
+              #bitmapInput
+              type="file"
+              hidden
+              accept="image/png,image/jpeg,image/webp"
+              (change)="upload($event)"
+            />
+          </div>
+          <h3>
+            Assets <small>{{ placed().size }} placed</small>
+          </h3>
+          <input
+            class="twx-input"
+            placeholder="Search assets"
+            aria-label="Search available assets"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+          <div class="machine-palette">
+            @for (m of available(); track m.id) {
+              <button
+                type="button"
+                class="machine-source"
+                [draggable]="!busy()"
+                [disabled]="busy()"
+                (dragstart)="dragMachine($event, m.id)"
+                (click)="addMachine(m.id)"
+                [attr.aria-label]="'Add ' + (m.label || m.name) + ' to layout'"
+              >
+                <i class="fa-solid fa-industry"></i><span>{{ m.label || m.name }}</span
+                ><i class="fa-solid fa-plus"></i>
+              </button>
+            } @empty {
+              <p class="muted">No unplaced assets</p>
+            }
+          </div>
+        }
+      </aside>
+    }
+    <div class="canvas-wrap">
+      <svg
+        #canvas
+        class="floor-canvas"
+        [class.draw]="editing() && tool() !== 'select' && tool() !== 'pan'"
+        [attr.viewBox]="view().x + ' ' + view().y + ' ' + view().w + ' ' + view().h"
+        role="group"
+        aria-label="Site floor layout"
+        (pointerdown)="start($event, $any(canvas))"
+        (pointermove)="move($event, $any(canvas))"
+        (pointerup)="end($event, $any(canvas))"
+        (pointercancel)="end($event, $any(canvas), true)"
+        (dragover)="allowDrop($event)"
+        (drop)="drop($event, $any(canvas))"
+      >
+        <defs>
+          <pattern id="floor-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path
+              d="M 20 0 L 0 0 0 20"
+              fill="none"
+              stroke="var(--tx-border-subtle)"
+              stroke-width="1"
+            />
+          </pattern>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          [attr.width]="plan().width"
+          [attr.height]="plan().height"
+          fill="var(--tx-surface-1)"
+          stroke="var(--tx-border-default)"
+        />
+        @if (editing()) {
+          <rect
+            x="0"
+            y="0"
+            [attr.width]="plan().width"
+            [attr.height]="plan().height"
+            fill="url(#floor-grid)"
+            pointer-events="none"
+          />
+        }
+        @for (item of layeredItems(); track item.id) {
+          @if (item.kind !== 'machine') {
+            <g
+              [attr.transform]="'translate(' + item.x + ' ' + item.y + ')'"
+              [class.selected]="selected() === item.id"
+              (pointerdown)="start($event, $any(canvas), item)"
+              (keydown)="key($event, item)"
+              [attr.tabindex]="editing() ? 0 : null"
+              [attr.role]="editing() ? 'button' : null"
+              [attr.aria-label]="item.label || item.kind"
+              [attr.pointer-events]="editing() || isMetric(item) ? 'all' : 'none'"
+            >
+              @if (isMetric(item)) {
+                @if (inView(item)) {
+                  <foreignObject [attr.width]="item.width" [attr.height]="item.height">
+                    <factory-floor-metric
+                      [fontScale]="1 / (screenScale() < 1 ? screenScale() : 1)"
+                      [detail]="screenScale() >= 0.65"
+                      [style.pointer-events]="editing() ? 'none' : 'auto'"
+                      [style.--tx-color-primary]="item.color"
+                      [item]="item"
+                      [reading]="
+                        metricData.readings()[(item.machineId || '') + '/' + item.signalId]
+                      "
+                      [machineName]="name(item)"
+                      [now]="now()"
+                      [loading]="metricData.loading()"
+                    />
+                  </foreignObject>
+                }
+              } @else if (item.kind === 'image') {
+                <image
+                  [attr.href]="item.imageSrc"
+                  [attr.width]="item.width"
+                  [attr.height]="item.height"
+                  [attr.preserveAspectRatio]="
+                    item.imageFit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'
+                  "
+                >
+                  <title>{{ item.label }}</title>
+                </image>
+              } @else {
+                @if (item.kind !== 'label') {
+                  <rect
+                    [attr.width]="item.width"
+                    [attr.height]="item.height"
+                    [attr.fill]="item.color"
+                    [attr.fill-opacity]="item.kind === 'area' ? 0.12 : 1"
+                    [attr.stroke]="item.color"
+                    [attr.stroke-width]="item.kind === 'area' ? 2 : 0"
+                    rx="2"
+                  />
+                }
+                <text
+                  x="8"
+                  y="24"
+                  [attr.fill]="item.kind === 'label' ? item.color : 'var(--tx-text-muted)'"
+                  font-size="18"
+                >
+                  {{ item.label }}
+                </text>
+              }
+              @if (editing() && selected() === item.id) {
+                <rect
+                  [attr.width]="item.width"
+                  [attr.height]="item.height"
+                  fill="none"
+                  stroke="var(--tx-color-primary)"
+                  stroke-width="3"
+                  stroke-dasharray="6 4"
+                  pointer-events="none"
+                />
+              }
+              @if (editing() && selected() === item.id) {
+                <rect
+                  [attr.x]="item.width - 6"
+                  [attr.y]="item.height - 6"
+                  width="12"
+                  height="12"
+                  fill="var(--tx-color-primary)"
+                  stroke="#ffffff"
+                  class="resize-handle"
+                  (pointerdown)="resizeStart($event, $any(canvas), item)"
+                />
+              }
+            </g>
+          } @else {
+            <a
+              [routerLink]="!editing() && machine(item) ? ['/machines', item.machineId] : null"
+              [attr.transform]="'translate(' + item.x + ' ' + item.y + ')'"
+              [attr.aria-label]="name(item) + ', ' + state(item)"
+              [attr.tabindex]="0"
+              [attr.role]="editing() ? 'button' : 'link'"
+              (pointerdown)="start($event, $any(canvas), item)"
+              (keydown)="key($event, item)"
+              (click)="editing() ? selected.set(item.id) : null"
+            >
+              <title>
+                {{ name(item) }} · {{ state(item) }} · {{ updated(item)
+                }}{{ fresh(item) ? '' : ' · Last known state' }}
+              </title>
+              <rect
+                [attr.width]="item.width"
+                [attr.height]="item.height"
+                rx="8"
+                [attr.fill]="color(item)"
+                [attr.opacity]="
+                  machine(item) ? (highlighted().has(item.machineId || '') ? 1 : 0.3) : 0.45
+                "
+                [attr.stroke]="selected() === item.id ? 'var(--tx-color-primary)' : '#ffffff'"
+                [attr.stroke-width]="selected() === item.id ? 4 : 1"
+              />
+              @if (markerImage(item); as image) {
+                <rect
+                  x="8"
+                  y="8"
+                  [attr.width]="item.width - 16"
+                  [attr.height]="item.height - markerFont(item) * 2 - 40"
+                  fill="var(--tx-surface-1)"
+                  pointer-events="none"
+                />
+                <image
+                  [attr.href]="image"
+                  x="12"
+                  y="12"
+                  [attr.width]="item.width - 24"
+                  [attr.height]="item.height - markerFont(item) * 2 - 48"
+                  preserveAspectRatio="xMidYMid meet"
+                  pointer-events="none"
+                />
+              }
+              <text
+                x="12"
+                [attr.y]="
+                  markerImage(item) ? item.height - markerFont(item) - 24 : markerFont(item) + 10
+                "
+                [attr.fill]="labelColor(item)"
+                [attr.font-size]="markerFont(item)"
+                font-weight="600"
+              >
+                {{ markerName(item) }}
+              </text>
+              <text
+                x="12"
+                [attr.y]="markerImage(item) ? item.height - 14 : markerFont(item) * 2 + 20"
+                [attr.fill]="labelColor(item)"
+                [attr.font-size]="markerFont(item) * 0.75"
+              >
+                {{ state(item) }}
+              </text>
+              @if (!fresh(item)) {
+                <text
+                  [attr.x]="item.width - 14"
+                  y="20"
+                  [attr.fill]="labelColor(item)"
+                  text-anchor="end"
+                  font-size="16"
+                >
+                  ◷
+                </text>
+              }
+              @if (editing() && selected() === item.id) {
+                <rect
+                  [attr.x]="item.width - 6"
+                  [attr.y]="item.height - 6"
+                  width="12"
+                  height="12"
+                  fill="var(--tx-color-primary)"
+                  stroke="#ffffff"
+                  class="resize-handle"
+                  (pointerdown)="resizeStart($event, $any(canvas), item)"
+                />
+              }
+            </a>
+          }
+        }
+        @if (preview(); as p) {
+          <rect
+            [attr.x]="p.x"
+            [attr.y]="p.y"
+            [attr.width]="p.width"
+            [attr.height]="p.height"
+            fill="var(--tx-color-primary)"
+            fill-opacity=".12"
+            stroke="var(--tx-color-primary)"
+            stroke-width="2"
+            stroke-dasharray="8 4"
+            pointer-events="none"
+          />
+        }
+      </svg>
+      <twx-svg-rulers [view]="view()" [enabled]="editing() && rulersVisible()" />
+      @if (!plan().items.length) {
+        <div class="canvas-empty">
+          {{
+            editing()
+              ? 'Drag assets onto the canvas. Draw areas, walls or labels.'
+              : 'This site has no saved layout.'
+          }}
+        </div>
+      }
+      <div class="canvas-caption">
+        {{ editing() ? 'Drag to move · Arrow keys to nudge' : 'Drag background to pan' }} ·
+        {{ plan().width }} × {{ plan().height }}
+      </div>
+    </div>
+    @if (editing() && selection(); as item) {
+      <aside class="properties">
+        <header>
+          <strong>{{ item.kind === 'machine' ? name(item) : 'Object properties' }}</strong
+          ><button mat-icon-button aria-label="Close properties" (click)="selected.set('')">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </header>
+        @if (item.kind === 'machine') {
+          <label class="twx-field">
+            <span
+              ><input
+                type="checkbox"
+                [ngModel]="item.showAssetImage || false"
+                (ngModelChange)="toggleAssetImage($event)"
+                [disabled]="busy()"
+              />
+              Show asset image</span
+            >
+          </label>
+          <p class="muted">Uses the image saved in Asset details.</p>
+        }
+        @if (item.kind !== 'machine') {
+          <label class="twx-field"
+            >Label<input
+              class="twx-input"
+              [ngModel]="item.label"
+              [disabled]="busy()"
+              maxlength="120"
+              (change)="update('label', $any($event.target).value)"
+          /></label>
+          @if (item.kind !== 'image') {
+            <label class="twx-field"
+              >Color<input
+                [disabled]="busy()"
+                type="color"
+                [ngModel]="item.color"
+                (change)="update('color', $any($event.target).value)"
+            /></label>
+          }
+          @if (item.kind === 'image') {
+            <label class="twx-field"
+              >Image fit<select
+                class="twx-input"
+                [ngModel]="item.imageFit"
+                (ngModelChange)="update('imageFit', $event)"
+                [disabled]="busy()"
+              >
+                <option value="contain">Contain</option>
+                <option value="cover">Cover</option>
+              </select></label
+            >
+          }
+          @if (isMetric(item)) {
+            <p class="muted">
+              {{
+                metricData.readings()[(item.machineId || '') + '/' + item.signalId]?.definition
+                  ?.name || 'Configured measurement'
+              }}
+            </p>
+          }
+        }
+        <div class="coordinates">
+          @for (key of ['x', 'y', 'width', 'height']; track key) {
+            <label class="twx-field"
+              >{{ key
+              }}<input
+                class="twx-input"
+                [disabled]="busy()"
+                type="number"
+                [ngModel]="$any(item)[key]"
+                (change)="update(key, $any($event.target).value)"
+            /></label>
+          }
+        </div>
+        <button mat-button class="danger" (click)="remove()" [disabled]="busy()">
+          Remove from layout
+        </button>
+      </aside>
+    }
+  </div>
+}

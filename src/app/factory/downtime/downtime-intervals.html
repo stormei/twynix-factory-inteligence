@@ -1,0 +1,121 @@
+<section class="events">
+  @if (ready().length) {
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Recorded downtime intervals">
+      <table>
+        <thead>
+          <tr>
+            <th>Recorded interval</th>
+            <th>State</th>
+            <th>Duration</th>
+            <th>Reason</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.period.periodId + row.event.id) {
+            @let e = row.event;
+            @let p = row.period;
+            <tr>
+              <td>
+                <small>{{ p.periodId }} · {{ p.timezone }}</small>
+                <strong>{{ time(e.start, p) }}</strong
+                ><small>– {{ time(e.end, p) }}</small>
+              </td>
+              <td><factory-state-badge [value]="e.state" /></td>
+              <td>{{ duration(e.seconds) }}</td>
+              <td>
+                <span [class.pending]="!latest(p, e)?.reasonId">{{
+                  reasonName(latest(p, e)?.reasonId)
+                }}</span>
+                @if (latest(p, e); as annotation) {
+                  <small
+                    >{{ annotation.reasonId ? 'Assigned' : 'Unassigned' }} ·
+                    {{ annotation.actorLabel }}</small
+                  >
+                }
+                @if (latest(p, e)?.note) {
+                  <small class="note">{{ latest(p, e)?.note }}</small>
+                }
+              </td>
+              <td>
+                <button
+                  mat-button
+                  type="button"
+                  [matMenuTriggerFor]="investigationMenu"
+                  [attr.aria-label]="'Investigate event at ' + time(e.start, p)"
+                >
+                  Investigate <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <mat-menu #investigationMenu="matMenu">
+                  <a
+                    mat-menu-item
+                    [routerLink]="['/machines', machineId()]"
+                    [queryParams]="investigation()(e, p)"
+                    >State timeline</a
+                  >
+                  <a
+                    mat-menu-item
+                    [routerLink]="['/machines', machineId()]"
+                    [queryParams]="investigation()(e, p, 'trends')"
+                    >Measurement trends</a
+                  >
+                </mat-menu>
+                <button
+                  mat-button
+                  (click)="reasonRequested.emit({ period: p, event: e })"
+                  [disabled]="working()"
+                >
+                  {{
+                    !canWrite()
+                      ? 'View reason'
+                      : latest(p, e)?.reasonId
+                        ? 'Edit reason'
+                        : 'Assign reason'
+                  }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">
+                {{
+                  !eventCount()
+                    ? 'No scheduled downtime recorded in these completed days.'
+                    : unassigned()
+                      ? 'All reasons assigned.'
+                      : reasonFilter()
+                        ? 'No intervals match this reason.'
+                        : 'No scheduled downtime recorded.'
+                }}
+                @if (reasonFilter() || unassigned()) {
+                  <button mat-button (click)="filtersCleared.emit()">Clear filters</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <footer class="pagination">
+    <span>{{ total() }} intervals</span>
+    <div>
+      <button
+        mat-icon-button
+        aria-label="Previous downtime page"
+        (click)="pageChanged.emit(page() - 1)"
+        [disabled]="page() === 0"
+      >
+        <i class="fa-solid fa-chevron-left"></i></button
+      ><span>{{ page() + 1 }} / {{ pages() }}</span
+      ><button
+        mat-icon-button
+        aria-label="Next downtime page"
+        (click)="pageChanged.emit(page() + 1)"
+        [disabled]="page() + 1 >= pages()"
+      >
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </footer>
+</section>

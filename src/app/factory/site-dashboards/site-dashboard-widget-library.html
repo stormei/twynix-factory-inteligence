@@ -1,0 +1,21 @@
+<aside class="palette" aria-label="Widget library">
+  <header>
+    <h2>Widgets</h2>
+    <button mat-icon-button aria-label="Collapse widget library" (click)="closed.emit()">
+      <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+    </button>
+  </header>
+  @for (type of types; track type) {
+    <div class="palette-item" draggable="true" (dragstart)="startDrag($event, type)">
+      <span>{{ label(type) }}</span
+      ><button
+        mat-button
+        (click)="addRequested.emit(type)"
+        [disabled]="saving()"
+        [attr.aria-label]="'Add ' + label(type)"
+      >
+        Add
+      </button>
+    </div>
+  }
+</aside>

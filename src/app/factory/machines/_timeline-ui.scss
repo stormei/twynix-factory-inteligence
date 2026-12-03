@@ -1,0 +1,587 @@
+// Emit only the selectors owned by each view; declarations stay shared and unchanged.
+@mixin base($view: 'workspace') {
+  @if $view == 'workspace' {
+    :host {
+      display: block;
+      min-width: 0;
+      scroll-margin-top: 72px;
+    }
+  }
+  @if $view == 'workspace' {
+    .timeline-workspace {
+      border: 1px solid var(--tx-border-subtle);
+      border-radius: 6px;
+      background: var(--tx-surface-1);
+      padding: 20px;
+    }
+  }
+  @if $view == 'workspace' {
+    .timeline-toolbar,
+    .range-presets,
+    .chart-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+  }
+  @if $view == 'workspace' {
+    .timeline-toolbar {
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+  }
+  @if $view == 'workspace' {
+    .chart-actions {
+      margin-left: auto;
+    }
+  }
+  button,
+  summary,
+  input {
+    font: inherit;
+    font-size: 12px;
+  }
+  button,
+  summary {
+    cursor: pointer;
+    color: var(--tx-text-default);
+    background: var(--tx-surface-2);
+    border: 1px solid var(--tx-border-subtle);
+    border-radius: 5px;
+    padding: 8px 10px;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--tx-color-primary);
+    background: var(--tx-surface-3);
+  }
+  details {
+    position: relative;
+  }
+  summary span {
+    color: var(--tx-text-muted);
+    margin-left: 8px;
+  }
+  @if $view == 'workspace' or $view == 'status' {
+    .popover {
+      position: absolute;
+      z-index: 10;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 250px;
+      padding: 16px;
+      border: 1px solid var(--tx-border-subtle);
+      border-radius: 6px;
+      background: var(--tx-surface-1);
+      box-shadow: 0 8px 28px #0003;
+      display: grid;
+      gap: 12px;
+    }
+  }
+  @if $view == 'workspace' {
+    .popover label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+  }
+  @if $view == 'workspace' {
+    .popover input:not([type='checkbox']) {
+      width: 100%;
+      background: var(--tx-surface-2);
+      color: var(--tx-text-default);
+      border: 1px solid var(--tx-border-subtle);
+      padding: 7px;
+      border-radius: 4px;
+    }
+  }
+  @if $view == 'workspace' {
+    .popover p {
+      font-size: 12px;
+      color: var(--tx-text-danger);
+    }
+  }
+  @if $view == 'workspace' {
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 12px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+  }
+  @if $view == 'workspace' {
+    legend {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+  }
+  @if $view == 'workspace' {
+    fieldset small {
+      margin-left: auto;
+      color: var(--tx-text-muted);
+    }
+  }
+  @if $view == 'workspace' or $view == 'status' {
+    $caption: '.timeline-key';
+    @if $view == 'status' {
+      $caption: '.range-caption';
+    }
+    #{$caption} {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 11px;
+      color: var(--tx-text-muted);
+    }
+  }
+  @if $view == 'status' {
+    .range-caption {
+      margin-bottom: 16px;
+    }
+  }
+  .notice {
+    color: var(--tx-text-muted);
+    margin: 8px 0;
+    font-size: 12px;
+  }
+  @if $view == 'workspace' {
+    .timeline-key {
+      margin-top: 14px;
+    }
+  }
+  @if $view == 'workspace' {
+    .timeline-key span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+  @if $view == 'workspace' {
+    .timeline-key i {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+    }
+  }
+  @if $view == 'workspace' {
+    .no-data {
+      background: var(--tx-surface-3);
+      border: 1px solid var(--tx-border-muted);
+    }
+  }
+  @if $view == 'workspace' {
+    .schedule-note {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 600px) {
+    @if $view == 'workspace' {
+      .timeline-workspace {
+        padding: 12px;
+      }
+    }
+    @if $view == 'workspace' {
+      .chart-actions {
+        margin-left: 0;
+      }
+    }
+    details {
+      width: 100%;
+    }
+    @if $view == 'workspace' or $view == 'status' {
+      .popover {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        left: 0;
+        right: auto;
+      }
+    }
+    @if $view == 'workspace' {
+      .schedule-note {
+        margin-left: 0;
+      }
+    }
+  }
+  @if $view == 'alarms' {
+    .alarm-events {
+      margin-top: 16px;
+      border-top: 1px solid var(--tx-border-default);
+      padding-top: 12px;
+    }
+  }
+  @if $view == 'alarms' {
+    .alarm-events > summary {
+      display: inline-block;
+    }
+  }
+  @if $view == 'alarms' {
+    .alarm-event {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      gap: 16px;
+      border: 0;
+      border-bottom: 1px solid var(--tx-border-subtle);
+      background: transparent;
+      text-align: left;
+      border-radius: 0;
+      padding: 12px 0;
+    }
+  }
+  @if $view == 'alarms' {
+    .alarm-event strong {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+  }
+  @if $view == 'alarms' {
+    .alarm-event time,
+    .alarm-event span {
+      color: var(--tx-text-muted);
+      font-size: 11px;
+    }
+  }
+  @if $view == 'alarms' {
+    .alarm-event:hover,
+    .alarm-event:focus-visible {
+      background: var(--tx-surface-2);
+    }
+  }
+  @if $view == 'intervals' {
+    .state-intervals {
+      margin-top: 16px;
+      border-top: 1px solid var(--tx-border-default);
+      padding-top: 12px;
+    }
+  }
+  @if $view == 'intervals' {
+    .state-intervals > summary {
+      display: inline-block;
+    }
+  }
+  @if $view == 'workspace' or $view == 'intervals' {
+    $controls: '.interval-focus';
+    @if $view == 'intervals' {
+      $controls: '.interval-controls, .interval-footer';
+    }
+    #{$controls} {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      padding: 12px 0;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-controls label {
+      display: grid;
+      gap: 4px;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-controls > span,
+    .interval-footer {
+      color: var(--tx-text-muted);
+    }
+  }
+  @if $view == 'workspace' {
+    .interval-focus {
+      background: var(--tx-surface-2);
+      padding: 8px 12px;
+      margin-top: 12px;
+      border-radius: 4px;
+    }
+  }
+  @if $view == 'workspace' {
+    .interval-focus button {
+      margin-left: auto;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-list {
+      max-height: 320px;
+      overflow: auto;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--tx-border-subtle);
+      border-radius: 0;
+      padding: 12px 0;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-row:hover,
+    .interval-row:focus-visible {
+      background: var(--tx-surface-2);
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-row strong {
+      width: 76px;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-row time,
+    .interval-end {
+      color: var(--tx-text-muted);
+      font-size: 11px;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-duration {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  @if $view == 'intervals' {
+    .interval-color {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      border: 1px solid var(--tx-border-subtle);
+      flex-shrink: 0;
+    }
+  }
+  @media (max-width: 600px) {
+    @if $view == 'intervals' {
+      .interval-end {
+        display: none;
+      }
+    }
+    @if $view == 'intervals' {
+      .interval-row {
+        gap: 8px;
+      }
+    }
+    @if $view == 'intervals' {
+      .interval-row strong {
+        width: 64px;
+      }
+    }
+  }
+}
+
+@mixin trends($view: 'workspace') {
+  $context: '.trends-workspace';
+  @if $view != 'workspace' {
+    $context: ':host-context(.trends-workspace)';
+  }
+  #{$context} {
+    @if $view == 'workspace' {
+      border-radius: 0;
+      padding: 16px 20px;
+    }
+    @if $view == 'workspace' {
+      .trends-toolbar {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--tx-border-subtle);
+        margin-bottom: 12px;
+      }
+    }
+    @if $view == 'workspace' {
+      .period {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--tx-text-muted);
+        margin-right: 8px;
+      }
+    }
+    @if $view == 'workspace' {
+      .period select {
+        width: auto;
+        min-height: 34px;
+      }
+    }
+    @if $view == 'workspace' {
+      .trend-tools {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .trend-tools i {
+        font-size: var(--tx-font-size-sm);
+      }
+      .trends-toolbar > .custom-range {
+        width: auto;
+      }
+      .custom-range > summary {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        min-width: 40px;
+        min-height: 40px;
+        list-style: none;
+        background: transparent;
+        border: 0;
+      }
+      .custom-range > summary::-webkit-details-marker {
+        display: none;
+      }
+    }
+    @if $view == 'workspace' {
+      .live-action {
+        margin-left: auto;
+      }
+    }
+    button {
+      background: transparent;
+      border: 0;
+    }
+    @if $view == 'status' {
+      .trend-status {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        min-height: 32px;
+        color: var(--tx-text-muted);
+        font-size: 11px;
+      }
+    }
+    @if $view == 'status' {
+      .trend-status time {
+        margin-right: auto;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+    @if $view == 'status' {
+      .history-quality summary {
+        padding: 3px 0;
+        background: transparent;
+        border: 0;
+        color: var(--tx-text-warning);
+        font-size: 11px;
+      }
+    }
+    @if $view == 'status' {
+      .history-quality .popover {
+        left: auto;
+        right: 0;
+        line-height: 1.5;
+        font-size: 12px;
+      }
+    }
+    @if $view == 'workspace' {
+      a[aria-disabled='true'] {
+        opacity: 0.45;
+        cursor: default;
+      }
+    }
+    @if $view == 'alarms' {
+      .trend-events {
+        border-top: 1px solid var(--tx-border-subtle);
+        margin-top: 12px;
+      }
+    }
+    @if $view == 'alarms' {
+      .trend-events header {
+        display: flex;
+        gap: 12px;
+        padding: 16px 0 8px;
+        font-size: 12px;
+      }
+    }
+    @if $view == 'alarms' {
+      .trend-events header span,
+      .trend-event > span,
+      .trend-event time {
+        font-size: 11px;
+        color: var(--tx-text-muted);
+      }
+    }
+    @if $view == 'alarms' {
+      .trend-event {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr) 100px auto;
+        gap: 12px;
+        align-items: center;
+        border-bottom: 1px solid var(--tx-border-subtle);
+        min-height: 42px;
+      }
+    }
+    @if $view == 'alarms' {
+      .trend-event button:first-of-type {
+        justify-self: start;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+    }
+    @if $view == 'workspace' {
+      .event-focus {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        background: var(--tx-surface-2);
+        border-left: 3px solid var(--tx-text-warning);
+        font-size: 12px;
+      }
+    }
+    @if $view == 'workspace' {
+      .event-focus button {
+        margin-left: auto;
+      }
+    }
+    @media (max-width: 650px) {
+      @if $view == 'workspace' {
+        padding: 12px 8px;
+      }
+      @if $view == 'workspace' {
+        .live-action {
+          margin-left: 0;
+        }
+        .trends-toolbar {
+          position: relative;
+        }
+        .custom-range {
+          position: static;
+        }
+        .custom-range .popover {
+          top: 100%;
+          left: 0;
+          width: min(280px, 100%);
+          min-width: 0;
+        }
+      }
+      @if $view == 'alarms' {
+        .trend-event {
+          grid-template-columns: 1fr auto;
+          gap: 4px 8px;
+          padding: 8px 0;
+        }
+      }
+      @if $view == 'alarms' {
+        .trend-event time {
+          grid-column: 1 / -1;
+        }
+      }
+      @if $view == 'workspace' {
+        .event-focus {
+          flex-wrap: wrap;
+        }
+      }
+    }
+  }
+}

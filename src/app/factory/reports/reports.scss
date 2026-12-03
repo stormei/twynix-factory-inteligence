@@ -1,0 +1,72 @@
+@use '../../../styles/product-design' as product;
+@use './report-controls' as report;
+:host {
+  display: block;
+  color: var(--tx-text-default);
+}
+header {
+  @include product.page-heading;
+}
+h1 {
+  @include product.page-title;
+}
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+a {
+  margin-left: auto;
+  color: var(--tx-color-link);
+  font-size: 13px;
+  align-self: center;
+}
+.setup {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  font-size: 13px;
+}
+.error {
+  color: var(--tx-color-danger, #dc2626);
+}
+@media (max-width: 600px) {
+  a {
+    margin-left: 0;
+  }
+  .setup {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+.report-context {
+  margin: -6px 0 18px;
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.scope-notice {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.investigation-views {
+  margin: -4px 0 20px;
+}
+.investigation-views a {
+  margin: 0;
+}
+.investigation-views [aria-current='page'] {
+  border-bottom: 2px solid var(--tx-color-link);
+}
+.empty {
+  text-align: center;
+  padding: 70px 20px;
+  color: var(--tx-text-muted);
+}
+.empty > i {
+  font-size: 30px;
+  margin-bottom: 16px;
+}
+.empty p {
+  font-size: 13px;
+}

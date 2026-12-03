@@ -1,0 +1,87 @@
+@use '../../../styles/product-design' as product;
+@use './report-controls' as report;
+header {
+  @include product.page-heading;
+}
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.subheading,
+small {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+a {
+  margin-left: auto;
+  color: var(--tx-color-link);
+  font-size: 13px;
+  align-self: center;
+}
+.detail {
+  @include product.surface;
+  border-radius: var(--tx-monitor-panel-radius);
+}
+.error {
+  color: var(--tx-color-danger, #dc2626);
+}
+.detail {
+  padding: 24px;
+  margin: 0;
+  border: 0;
+}
+.states {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+  margin: 24px 0;
+}
+.states div {
+  display: grid;
+  gap: 8px;
+}
+.states span,
+dt {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+dl {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  font-size: 13px;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .states {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  a {
+    margin-left: 0;
+  }
+  dl {
+    grid-template-columns: 1fr;
+  }
+}
+.detail {
+  scroll-margin-top: 80px;
+}
+
+:host {
+  display: block;
+}
+.evidence summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--tx-color-link);
+  font-size: 13px;
+  padding: 8px 0;
+}
+@media (max-width: 600px) {
+  .detail {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,58 @@
+@use '../../../styles/product-design' as product;
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--tx-text-default);
+}
+.page-heading {
+  @include product.page-heading;
+}
+h1 {
+  @include product.page-title;
+}
+
+a {
+  color: var(--tx-color-link);
+}
+.library-notice {
+  border-left: 3px solid var(--tx-border-focus);
+  padding: 12px 16px;
+  background: var(--tx-surface-2);
+  font-size: 13px;
+  margin: 0 0 20px;
+}
+.library-notice summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.library-notice li {
+  margin: 6px 0;
+}
+.empty {
+  padding: 64px 16px;
+  text-align: center;
+  color: var(--tx-text-muted);
+}
+.empty > i {
+  font-size: 26px;
+}
+.empty h2 {
+  font-size: 17px;
+  color: var(--tx-text-default);
+}
+.empty p,
+.setup-note {
+  font-size: 13px;
+  color: var(--tx-text-muted);
+}
+.setup-note a {
+  margin-left: 8px;
+}
+@media (max-width: 600px) {
+  h1 {
+    font-size: 24px;
+  }
+  .page-heading {
+    margin-bottom: 16px;
+  }
+}

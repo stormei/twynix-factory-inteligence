@@ -1,0 +1,245 @@
+.twx-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tx-space-5);
+}
+
+.twx-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tx-space-3);
+}
+
+.twx-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tx-space-4);
+}
+
+.twx-toolbar__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--tx-space-3);
+}
+
+.twx-meta {
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-sm);
+}
+
+.twx-list-controls {
+  display: flex;
+  min-height: var(--tx-control-height);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tx-space-5);
+  margin: calc(-1 * var(--tx-space-2)) 0 var(--tx-space-5);
+}
+
+.twx-active-filters {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tx-space-2);
+}
+
+.twx-filter-chip {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  gap: var(--tx-space-2);
+  padding: 3px 9px;
+  border: 1px solid #b9d4e8;
+  border-radius: var(--tx-radius-pill);
+  background: var(--tx-surface-info);
+  color: var(--tx-color-primary-strong);
+  font: inherit;
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-semibold);
+  cursor: pointer;
+}
+
+.twx-filter-chip span {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.twx-filter-chip:hover {
+  border-color: var(--tx-color-primary);
+  background: #e2effc;
+}
+
+.twx-filter-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--tx-focus-ring-strong);
+}
+
+.twx-filter-clear {
+  color: var(--tx-color-primary-strong);
+}
+
+.twx-list-sort {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--tx-space-2);
+  color: var(--tx-text-muted);
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-semibold);
+}
+
+.twx-list-sort .twx-select {
+  width: 156px;
+}
+
+@media (max-width: 900px) {
+  .twx-list-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.twx-popover {
+  position: absolute;
+  z-index: 2;
+  padding: var(--tx-space-3);
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-md);
+  background: var(--tx-surface-1);
+  box-shadow: var(--tx-shadow-dialog);
+}
+
+.twx-menu-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 42px;
+  padding: 4px;
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: var(--tx-radius-md);
+  background: var(--tx-surface-1);
+}
+
+.twx-menu-bar__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: auto;
+  height: 32px;
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.twx-menu-bar__divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--tx-border-subtle);
+}
+
+.twx-editor-tool-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--tx-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--tx-radius-xs);
+  cursor: pointer;
+}
+
+.twx-editor-tool-button:hover {
+  background: var(--tx-surface-3);
+  border-color: var(--tx-border-subtle);
+  color: var(--tx-text-strong);
+}
+
+.twx-editor-tool-button:active,
+.twx-editor-tool-button:focus {
+  outline: 0;
+  background: var(--tx-surface-selected);
+  border-color: var(--tx-border-muted);
+  color: var(--tx-color-primary-strong);
+}
+
+.twx-editor-tool-divider {
+  width: 1px;
+  min-width: 1px;
+  height: 26px;
+  margin: 0 var(--tx-space-3);
+  background: var(--tx-border-muted);
+}
+
+.twx-editor-tool-spacer {
+  flex: 1 1 auto;
+  min-width: var(--tx-space-6);
+}
+
+.twx-editor-toolbar .twx-compat-tooltip {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+}
+
+.twx-editor-toolbar .twx-compat-tooltip-content {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 2000;
+  visibility: hidden;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 8px;
+  border-radius: var(--tx-radius-xs);
+  background: var(--tx-tooltip-background);
+  color: #fff;
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-medium);
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 120ms ease, visibility 0s linear 120ms;
+  white-space: normal;
+}
+
+.twx-editor-toolbar .twx-compat-tooltip-content--end {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.twx-editor-toolbar .twx-compat-tooltip:hover .twx-compat-tooltip-content {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 650ms;
+}
+
+.twx-editor-toolbar .twx-compat-tooltip:focus-within .twx-compat-tooltip-content {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0ms;
+}
+
+.twx-editor-toolbar .twx-compat-tooltip:active .twx-compat-tooltip-content {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}

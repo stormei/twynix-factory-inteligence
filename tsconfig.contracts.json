@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmitOnError": true,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": [
+    "src/app/factory/model/**/*.ts",
+    "src/app/core/realtime/**/*.ts",
+    "src/app/core/api/machine-read-recovery.ts",
+    "src/app/core/api/equipment-hierarchy.ts",
+    "src/app/core/api/downtime-preparation-run.ts",
+    "src/app/core/api/calculated-field-query.ts",
+    "src/app/core/auth/permissions.ts",
+    "src/app/core/layout/navigation-model.ts",
+    "src/app/shared/ui/observe-chart-size.ts",
+    "src/app/shared/svg/editor-viewport.ts"
+  ]
+}

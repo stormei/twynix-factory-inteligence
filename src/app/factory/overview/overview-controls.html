@@ -1,0 +1,99 @@
+<section
+  id="overview-filters"
+  [hidden]="!filtersOpen()"
+  class="control-panel quiet-filters"
+  aria-label="Asset filters"
+>
+  @if (showSearch()) {
+    <twx-picker-search
+      [value]="search()"
+      label="Search assets"
+      placeholder="Find an asset…"
+      (valueChange)="searchChanged.emit($event)"
+    />
+  }
+  <label
+    >State<select
+      class="twx-input"
+      [value]="focus()"
+      (change)="focusChanged.emit($any($event.target).value)"
+    >
+      <option value="ALL">All states</option>
+      @for (state of states; track state) {
+        <option [value]="state">{{ stateName(state) }}</option>
+      }
+      <option value="DATA">Missing / stale data</option>
+      <option value="ATTENTION">Stopped / fault</option>
+      <option value="OTHER">Other reported state</option>
+    </select></label
+  >
+  <button mat-icon-button type="button" aria-label="Close filters" (click)="closed.emit()">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</section>
+<section
+  id="overview-options"
+  [hidden]="!optionsOpen()"
+  class="control-panel view-options"
+  aria-label="View options"
+>
+  @if (overviewMode() !== 'layout') {
+    <label
+      >Sort by<select
+        matNativeControl
+        class="twx-input"
+        [value]="sortOrder()"
+        (change)="sortChanged.emit($any($event.target).value)"
+      >
+        <option value="name">Asset name</option>
+        <option value="attention">Attention first</option>
+      </select></label
+    >
+    @if (overviewMode() === 'tiles') {
+      <label
+        >Tile size<select
+          matNativeControl
+          class="twx-input"
+          [value]="tileSize()"
+          (change)="tileSizeChanged.emit($any($event.target).value)"
+        >
+          <option value="compact">Compact</option>
+          <option value="standard">Standard</option>
+          <option value="large">Large</option>
+        </select></label
+      >
+    }
+  } @else {
+    <label class="counts-toggle"
+      ><input
+        type="checkbox"
+        [checked]="countsOpen()"
+        (change)="countsChanged.emit($any($event.target).checked)"
+      />
+      Show state counts</label
+    >
+  }
+  @if (hasOrganizationOptions()) {
+    <details>
+      <summary>External identifiers</summary>
+      <factory-equipment-organization-filter
+        [contexts]="organizationContexts()"
+        [value]="organizationFilter()"
+        (valueChange)="organizationChanged.emit($event)"
+      />
+    </details>
+  }
+  <factory-saved-machine-views
+    scope="overview"
+    [value]="{
+      search: search(),
+      filter: focus(),
+      organization: organizationFilter(),
+      tileSize: tileSize(),
+    }"
+    (changed)="savedViewApplied.emit($event)"
+  />
+  <button mat-icon-button type="button" aria-label="Close view options" (click)="closed.emit()">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</section>

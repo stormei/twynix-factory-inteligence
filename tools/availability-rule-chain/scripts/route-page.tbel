@@ -1,0 +1,2 @@
+if (msgType == "POST_TELEMETRY_REQUEST") return ["Done"];
+return ["Error"];

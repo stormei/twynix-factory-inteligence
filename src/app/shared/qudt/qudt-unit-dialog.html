@@ -1,0 +1,112 @@
+<header class="dialog-heading">
+  <h2 mat-dialog-title id="qudt-dialog-title">Choose unit</h2>
+  <button mat-icon-button mat-dialog-close type="button" aria-label="Close unit browser">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</header>
+<mat-dialog-content>
+  <div class="filters">
+    <label class="twx-field"
+      ><span>Search units</span
+      ><input
+        class="twx-input"
+        type="search"
+        placeholder="Name, symbol or QUDT ID"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+        (keydown.escape)="search() && $event.stopPropagation(); search.set('')" /></label
+    ><label class="twx-field"
+      ><span>Filter by quantity kind</span
+      ><select
+        class="twx-input"
+        [value]="kindFilter()"
+        (change)="kindFilter.set($any($event.target).value)"
+      >
+        <option value="">All kinds</option>
+        @for (kind of catalog.kinds(); track kind.iri) {
+          <option [value]="kind.iri">{{ kind.label }}</option>
+        }
+      </select></label
+    >
+  </div>
+  @if (catalog.loading()) {
+    <p role="status">Loading units…</p>
+  } @else if (catalog.error()) {
+    <p role="alert">{{ catalog.error() }}</p>
+    <button mat-button type="button" (click)="catalog.load()">Retry</button>
+  } @else {
+    <div class="browser-grid">
+      <section>
+        <div class="results-heading">
+          <strong>{{ !search() && !kindFilter() ? 'Common units' : 'Units' }}</strong
+          ><span>{{ results().length > 200 ? '200 of ' : '' }}{{ results().length }}</span>
+        </div>
+        <div class="unit-list" role="radiogroup" aria-label="Available units">
+          @for (unit of results().slice(0, 200); track unit.iri) {
+            <label class="unit-row" [class.selected]="selected()?.iri === unit.iri"
+              ><input
+                type="radio"
+                name="qudt-unit"
+                [checked]="selected()?.iri === unit.iri"
+                (change)="choose(unit)"
+              /><span class="symbol">{{ unit.symbol }}</span
+              ><span class="unit-copy"
+                ><strong>{{ unit.label }}</strong
+                ><small>{{ unit.iri.split('/').at(-1) }}</small></span
+              ></label
+            >
+          }
+          @if (!results().length) {
+            <p class="empty">No matching units</p>
+            <button mat-button type="button" (click)="search.set(''); kindFilter.set('')">
+              Clear filters
+            </button>
+          }
+        </div>
+        @if (results().length > 200) {
+          <small class="limit">Showing 200 units. Refine your search.</small>
+        }
+      </section>
+      <aside class="unit-details">
+        @if (selected(); as unit) {
+          <strong class="selected-symbol">{{ unit.symbol }}</strong>
+          <h3>{{ unit.label }}</h3>
+          <label class="twx-field"
+            ><span>Quantity kind</span
+            ><select
+              class="twx-input"
+              [value]="selectedKind()"
+              (change)="selectedKind.set($any($event.target).value)"
+            >
+              @for (kind of unit.kinds; track kind.iri) {
+                <option [value]="kind.iri" [selected]="selectedKind() === kind.iri">
+                  {{ kind.label }}
+                </option>
+              }
+            </select></label
+          >
+          <dl>
+            <dt>Unit ID</dt>
+            <dd>{{ unit.iri }}</dd>
+            <dt>Kind ID</dt>
+            <dd>{{ selectedKind() }}</dd>
+          </dl>
+        } @else {
+          <p>Select a unit</p>
+        }
+      </aside>
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end"
+  ><span class="attribution">QUDT · CC BY 4.0</span
+  ><button mat-button mat-dialog-close type="button">Cancel</button
+  ><button
+    mat-flat-button
+    type="button"
+    [disabled]="!selected() || !selectedKind()"
+    (click)="select()"
+  >
+    {{ selected() ? 'Select ' + selected()!.symbol : 'Select unit' }}
+  </button></mat-dialog-actions
+>

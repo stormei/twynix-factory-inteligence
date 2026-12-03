@@ -1,0 +1,69 @@
+<div class="nameplate-fields" [formGroup]="form()">
+  <section>
+    <div class="section-heading">
+      <h3>Product identity</h3>
+      <button mat-button type="button" (click)="detailsRequested.emit()" [disabled]="saving()">
+        Edit identification
+      </button>
+    </div>
+    <dl class="shared-identity">
+      <div>
+        <dt>Manufacturer</dt>
+        <dd>{{ identity().manufacturer || 'Not set' }}</dd>
+      </div>
+      <div>
+        <dt>Product designation</dt>
+        <dd>{{ identity().model || 'Not set' }}</dd>
+      </div>
+      <div>
+        <dt>Serial number</dt>
+        <dd>{{ identity().serialNumber || 'Not set' }}</dd>
+      </div>
+    </dl>
+    <label class="field"
+      ><span>Product URI</span
+      ><input
+        matInput
+        formControlName="productUri"
+        maxlength="1024"
+        placeholder="https://manufacturer.example/products/serial-number"
+      /><small>Unique product identity · HTTP(S) URI or URN</small></label
+    >
+  </section>
+  <section>
+    <h3>Manufacturing details</h3>
+    <div class="field-grid">
+      @for (field of fields; track field.key) {
+        <label class="field"
+          ><span>{{ field.label }}</span
+          ><input
+            matInput
+            [formControlName]="field.key"
+            [type]="field.key === 'dateOfManufacture' ? 'date' : 'text'"
+            maxlength="256"
+        /></label>
+      }
+    </div>
+  </section>
+  <details>
+    <summary>Hardware & software versions</summary>
+    <div class="field-grid">
+      @for (field of versions; track field.key) {
+        <label class="field"
+          ><span>{{ field.label }}</span
+          ><input matInput [formControlName]="field.key" maxlength="256"
+        /></label>
+      }
+    </div>
+  </details>
+  <details class="export-details">
+    <summary>AAS export</summary>
+    <p>
+      Export a submodel draft. Address information, markings and multilingual editing are not
+      included in this field set.
+    </p>
+    <button mat-stroked-button type="button" (click)="exportRequested.emit()">
+      Download AAS draft
+    </button>
+  </details>
+</div>

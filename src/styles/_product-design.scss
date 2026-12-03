@@ -1,0 +1,174 @@
+@use '@angular/material' as mat;
+
+@mixin page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@mixin page-title {
+  margin: 0;
+  color: var(--tx-text-strong);
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+}
+
+@mixin surface {
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  box-shadow: none;
+}
+
+// One Material theme for feature pages, dialogs and shared controls.
+@mixin controls {
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--tx-radius-sm),
+      outlined-container-shape: var(--tx-radius-sm),
+      text-container-shape: var(--tx-radius-sm),
+      filled-container-height: var(--tx-control-height),
+      outlined-container-height: var(--tx-control-height),
+      text-container-height: var(--tx-control-height),
+      filled-container-color: var(--tx-color-primary-strong),
+      filled-label-text-color: var(--tx-text-inverse),
+      outlined-label-text-color: var(--tx-text-secondary),
+      outlined-outline-color: var(--tx-border-default),
+      text-label-text-color: var(--tx-color-link),
+      filled-label-text-size: 13px,
+      outlined-label-text-size: 13px,
+      text-label-text-size: 13px,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--tx-radius-md),
+      container-color: var(--tx-surface-1),
+      subhead-color: var(--tx-text-strong),
+      supporting-text-color: var(--tx-text-muted),
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-color: var(--tx-surface-1),
+      item-label-text-color: var(--tx-text-default),
+      item-icon-color: var(--tx-text-muted),
+    )
+  );
+  @include mat.tooltip-overrides(
+    (
+      container-color: var(--tx-surface-3),
+      supporting-text-color: var(--tx-text-default),
+    )
+  );
+}
+
+@mixin global-patterns {
+  .fi-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .fi-empty {
+    display: flex;
+    min-height: 240px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 32px;
+    text-align: center;
+    @include surface;
+  }
+  .fi-empty h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--tx-text-strong);
+  }
+  .fi-empty p {
+    margin: 0;
+    max-width: 420px;
+    font-size: 13px;
+    color: var(--tx-text-subtle);
+  }
+  .fi-empty > i {
+    color: var(--tx-text-subtle);
+    font-size: 24px;
+  }
+  .mat-mdc-menu-item[aria-current='page'] {
+    background: var(--tx-surface-selected);
+  }
+  .fi-destructive {
+    color: var(--tx-text-danger) !important;
+  }
+  button.fi-destructive-primary {
+    @include mat.button-overrides(
+      (
+        filled-container-color: var(--tx-color-danger-strong),
+        filled-label-text-color: var(--tx-text-inverse),
+      )
+    );
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--tx-color-primary-strong);
+  }
+  .twx-input[readonly],
+  .twx-textarea[readonly] {
+    cursor: text;
+    opacity: 1;
+    background: var(--tx-surface-2);
+  }
+  .twx-input::placeholder,
+  .twx-textarea::placeholder {
+    color: var(--tx-text-subtle);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+  // Shared workspace controls: compact, consistently spaced and visibly selected.
+  .fi-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fi-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--tx-border-default);
+  }
+  // Opt in when a section bar must stay on one row; allow local horizontal scrolling only.
+  .fi-tabs--scrollable {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    padding-block: 4px;
+  }
+  .fi-tabs button[aria-pressed='true'],
+  .fi-tabs button[aria-current='page'] {
+    color: var(--tx-color-link);
+    border-bottom: 2px solid var(--tx-color-link);
+    border-radius: 0;
+  }
+  .fi-toolbar button:focus-visible,
+  .fi-tabs button:focus-visible {
+    outline: 2px solid var(--tx-border-focus);
+    outline-offset: 2px;
+  }
+}

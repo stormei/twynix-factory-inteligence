@@ -1,0 +1,143 @@
+<ng-container [formGroup]="form()">
+  @if (!machineId()) {
+    <section class="editor-section">
+      <label class="twx-field"
+        ><span>Start with</span>
+        <select class="twx-input" [value]="starter()" (change)="chooseStarter($event)">
+          @for (preset of starterTemplates; track preset.id) {
+            <option [value]="preset.id">{{ preset.name }}</option>
+          }
+        </select>
+      </label>
+    </section>
+  }
+  <section class="editor-section">
+    @if (machineId()) {
+      <h2>Identification</h2>
+    }
+    <div class="field-grid">
+      <label class="twx-field"
+        ><span>{{ machineId() ? 'Technical name *' : 'Asset name *' }}</span
+        ><input
+          matInput
+          class="twx-input"
+          id="asset-name"
+          [attr.aria-invalid]="form().controls.name.touched && form().controls.name.invalid"
+          [attr.aria-describedby]="
+            form().controls.name.touched && form().controls.name.invalid ? 'asset-name-error' : null
+          "
+          formControlName="name"
+          autocomplete="off"
+          required
+          maxlength="128"
+      /></label>
+      <label class="twx-field"
+        ><span>Display name</span
+        ><input matInput class="twx-input" formControlName="label" maxlength="128"
+      /></label>
+      @if (machineId()) {
+        <label class="twx-field"
+          ><span>Asset type</span>
+          <select matNativeControl class="twx-input" formControlName="equipmentType">
+            <option value="">Not specified</option>
+            @for (type of equipmentTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </label>
+        @if (machineFeaturesConfigured()) {
+          <div class="twx-field">
+            <span>Monitoring</span
+            ><span class="identity-readonly">Machine state and availability</span>
+          </div>
+        } @else {
+          <label class="twx-field"
+            ><span>Monitoring purpose</span
+            ><select
+              class="twx-input"
+              [value]="monitoringPurpose()"
+              (change)="choosePurpose($event)"
+            >
+              <option value="measurements">Measurements only</option>
+              <option value="machine">Machine state and availability</option>
+            </select></label
+          >
+        }
+      }
+    </div>
+    @if (machineId()) {
+      <div class="asset-location-field">
+        <span>Location</span>
+        <div>
+          <span>{{ locationLabel() }}</span>
+          @if (canMove()) {
+            <button mat-button type="button" [disabled]="saving()" (click)="moveRequested.emit()">
+              Change location
+            </button>
+          }
+        </div>
+      </div>
+    }
+    @if (form().controls.name.touched && form().controls.name.invalid) {
+      <div class="field-error" id="asset-name-error">
+        Enter an asset name of up to 128 characters.
+      </div>
+    }
+  </section>
+
+  @if (!machineId()) {
+    <details class="editor-section identity-options" id="new-asset-customization">
+      <summary>Customize setup</summary>
+      <div class="field-grid">
+        <label class="twx-field"
+          ><span>Asset type</span>
+          <select matNativeControl class="twx-input" formControlName="equipmentType">
+            <option value="">Not specified</option>
+            @for (type of equipmentTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </label>
+        <label class="twx-field"
+          ><span>Monitoring purpose</span>
+          <select class="twx-input" [value]="monitoringPurpose()" (change)="choosePurpose($event)">
+            <option value="measurements">Measurements only</option>
+            <option value="machine">Machine state and availability</option>
+          </select>
+        </label>
+      </div>
+    </details>
+  }
+
+  <details class="editor-section identity-options" [open]="!!machineId()">
+    <summary>Equipment details</summary>
+    <div class="field-grid">
+      <label class="twx-field"
+        ><span>Category</span
+        ><input matInput class="twx-input" formControlName="category" placeholder="CNC"
+      /></label>
+      <label class="twx-field"
+        ><span>Manufacturer</span><input matInput class="twx-input" formControlName="manufacturer"
+      /></label>
+      <label class="twx-field"
+        ><span>Model</span><input matInput class="twx-input" formControlName="model"
+      /></label>
+      <label class="twx-field"
+        ><span>Serial number</span><input matInput class="twx-input" formControlName="serialNumber"
+      /></label>
+      <label class="twx-field field-grid__wide"
+        ><span>Description</span
+        ><textarea matInput class="twx-textarea" rows="3" formControlName="description"></textarea>
+      </label>
+    </div>
+  </details>
+  <ng-content />
+  <details class="identity-options">
+    <summary>Organization and external IDs</summary>
+    <factory-equipment-identity-editor
+      [contextForm]="form().controls.equipmentContext"
+      [references]="form().controls.externalReferences"
+      [disabled]="saving()"
+    />
+  </details>
+</ng-container>

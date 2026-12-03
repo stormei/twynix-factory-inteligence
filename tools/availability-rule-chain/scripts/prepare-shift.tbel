@@ -1,0 +1,161 @@
+function minimum(a, b) { return a < b ? a : b; }
+function maximum(a, b) { return a > b ? a : b; }
+// Factory availability v1. Runtime schedule resolution stays in ThingsBoard.
+function plusDay(day, delta) {
+    return new Date(new Date(day + "T00:00:00Z").getTime() + delta * 86400000).toISOString().substring(0, 10);
+}
+function boundary(day, time, zone) {
+    if (time == "24:00") { day = plusDay(day, 1); time = "00:00"; }
+    return new Date(day + " " + time, "yyyy-MM-dd HH:mm", "en", zone).getTime();
+}
+function revisionOn(calendar, day) {
+    var selected = null;
+    foreach (revision : calendar.revisions) {
+        if (revision.effectiveFrom.compareTo(day) <= 0 &&
+            (selected == null || revision.effectiveFrom.compareTo(selected.effectiveFrom) > 0)) selected = revision;
+    }
+    return selected;
+}
+function exceptionOn(revision, day) {
+    foreach (exception : revision.exceptions) { if (exception.date == day) return exception; }
+    return null;
+}
+function minutes(time) {
+    return parseInt(time.substring(0, 2)) * 60 + parseInt(time.substring(3, 5));
+}
+function dayWindows(calendar, day, zone) {
+var current = revisionOn(calendar,day);
+if (current == null) return [];
+var start = boundary(day,"00:00",zone);
+var end = boundary(plusDay(day,1),"00:00",zone);
+var windows = [];
+var todayException = exceptionOn(current, day);
+if (todayException != null) {
+    foreach (window : todayException.windows) windows.add({start: boundary(day, window.start, zone), end: boundary(day, window.end, zone)});
+} else {
+    foreach (origin : [plusDay(day, -1), day]) {
+        var revision = revisionOn(calendar, origin);
+        if (revision != null && exceptionOn(revision, origin) == null) {
+        var weekday = new Date(origin + "T00:00:00Z").getUTCDay();
+        if (weekday == 0) weekday = 7;
+        foreach (shift : revision.shifts) {
+            if (shift.days.contains(weekday)) {
+            var overnight = minutes(shift.end) < minutes(shift.start);
+            var stopDay = overnight ? plusDay(origin, 1) : origin;
+            var pieces = [{start: boundary(origin, shift.start, zone), end: boundary(stopDay, shift.end, zone)}];
+            foreach (pause : shift.breaks) {
+                var pauseDay = overnight && minutes(pause.start) < minutes(shift.start) ? plusDay(origin, 1) : origin;
+                var pauseStopDay = overnight && minutes(pause.end) < minutes(shift.start) ? plusDay(origin, 1) : origin;
+                var pauseStart = boundary(pauseDay, pause.start, zone);
+                var pauseEnd = boundary(pauseStopDay, pause.end, zone);
+                var remaining = [];
+                foreach (piece : pieces) {
+                    if (pauseEnd <= piece.start || pauseStart >= piece.end) remaining.add(piece);
+                    else {
+                        if (pauseStart > piece.start) remaining.add({start: piece.start, end: pauseStart});
+                        if (pauseEnd < piece.end) remaining.add({start: pauseEnd, end: piece.end});
+                    }
+                }
+                pieces = remaining;
+            }
+            foreach (piece : pieces) windows.add(piece);
+            }
+        }
+        }
+    }
+}
+var clipped = [];
+foreach (window : windows) {
+    var a = maximum(start, window.start); var b = minimum(end, window.end);
+    if (b > a) clipped.add({start: a, end: b});
+}
+return clipped;
+}
+var calendar = JSON.parse(metadata.ss_productionCalendar);
+if (calendar.schemaVersion != 1 || calendar.revisions.size() == 0) return {msg:{error:"No valid production calendar."},metadata:metadata,msgType:"FACTORY_AVAILABILITY_ERROR"};
+var now = msg.runTs;
+if (now == null) now = new Date().getTime();
+var age = msg.maxSampleAgeSeconds;
+if (age == null || age < 1 || age > 3600) return {msg:{error:"Invalid sample validity."},metadata:metadata,msgType:"FACTORY_AVAILABILITY_ERROR"};
+var zone = calendar.revisions[calendar.revisions.size()-1].timezone;
+foreach(revision:calendar.revisions) { if(revision.timezone != zone) return {msg:{error:"Timezone migration needs review."},metadata:metadata,msgType:"FACTORY_AVAILABILITY_ERROR"}; }
+var today = new Date(now).toLocaleString("en",JSON.stringify({timeZone:zone,pattern:"yyyy-MM-dd"}));
+var prior = null;
+if(metadata.availabilityShiftCheckpoint != null && metadata.availabilityShiftCheckpoint.length()>0) prior = JSON.parse(metadata.availabilityShiftCheckpoint);
+var first = plusDay(today,-1);
+if(prior != null && prior.shiftFinalizerVersion == 1) first = prior.periodId;
+if(first.compareTo(calendar.revisions[0].effectiveFrom)<0) first = calendar.revisions[0].effectiveFrom;
+var selected = null;
+for(var offset=0; offset<370; offset++) {
+    var origin = plusDay(first,offset);
+    if(origin.compareTo(today)>0) break;
+    var revision = revisionOn(calendar,origin);
+    if(revision == null) continue;
+    var weekday = new Date(origin+"T00:00:00Z").getUTCDay();
+    if(weekday == 0) weekday=7;
+    foreach(shift:revision.shifts) {
+        if(!shift.days.contains(weekday)) continue;
+        var start = boundary(origin,shift.start,zone);
+        var stopDay = minutes(shift.end)<minutes(shift.start) ? plusDay(origin,1) : origin;
+        var end = boundary(stopDay,shift.end,zone);
+        if(end<=start || now<end+300000) continue;
+        if(prior != null && prior.shiftFinalizerVersion == 1) {
+            if(prior.finalized == true && end<=prior.periodEnd) continue;
+            if(prior.finalized != true && (origin!=prior.periodId || shift.id!=prior.shiftId)) continue;
+        }
+        if(selected == null || end<selected.end) selected={origin:origin,start:start,end:end,shift:shift,revision:revision};
+    }
+    if(selected != null) break;
+}
+if(selected == null) return {msg:{},metadata:metadata,msgType:"FACTORY_REPORT_WAIT"};
+var day=selected.origin;
+var start=selected.start;
+var end=selected.end;
+var windows=dayWindows(calendar,day,zone);
+if(end>boundary(plusDay(day,1),"00:00",zone)) {
+    foreach(window:dayWindows(calendar,plusDay(day,1),zone)) windows.add(window);
+}
+var clipped=[];
+foreach(window:windows) {
+    var a=maximum(start,window.start);var b=minimum(end,window.end);
+    if(b>a) clipped.add({start:a,end:b});
+}
+for(var i=0;i<clipped.size();i++) { for(var j=i+1;j<clipped.size();j++) { if(clipped[j].start<clipped[i].start) {var swap=clipped[i];clipped[i]=clipped[j];clipped[j]=swap;} } }
+var planned=0L;var previousEnd=-1L;
+foreach(window:clipped) {
+    if(window.start<previousEnd) return {msg:{error:"Overlapping schedule windows."},metadata:metadata,msgType:"FACTORY_AVAILABILITY_ERROR"};
+    planned+=window.end-window.start;previousEnd=window.end;
+}
+msg={schemaVersion:1,periodId:day,periodStart:start,periodEnd:end,calendarRevision:selected.revision.id,timezone:zone,
+windows:clipped,plannedMs:planned,maxSampleAgeMs:age*1000,calculatedAt:now,
+shiftId:selected.shift.id,shiftName:selected.shift.name,
+comparisonBasis:JSON.stringify({shift:selected.shift,timezone:zone,maxSampleAgeSeconds:age,calculationVersion:2,shiftFinalizerVersion:1,calendar:calendar})};
+// V2 freezes a prefix and replays the recent tail on each tick.
+var grace = 300000;
+var checkpoint = null;
+var encoded = prior != null && prior.shiftId == selected.shift.id ? metadata.availabilityShiftCheckpoint : "";
+if (encoded != null && encoded.length() > 0) {
+    var prior = JSON.parse(encoded);
+    if (prior.checkpoint != null) {
+        var candidate = prior.checkpoint;
+        if (candidate.calculationVersion == 2 && candidate.periodId == day &&
+            candidate.calendarFingerprint == metadata.ss_productionCalendar &&
+            candidate.maxSampleAgeMs == age * 1000 && candidate.latenessMs == grace &&
+            candidate.cursorTs >= start && candidate.cursorTs <= end) checkpoint = candidate;
+    }
+}
+if (checkpoint == null) {
+    checkpoint = {
+        calculationVersion: 2, periodId: day, calendarFingerprint: metadata.ss_productionCalendar,
+        maxSampleAgeMs: age * 1000, latenessMs: grace, cursorTs: start,
+        stateMs: {RUNNING: 0, IDLE: 0, STOPPED: 0, SETUP: 0, FAULT: 0},
+        observations: 0, batches: 0
+    };
+}
+msg.checkpoint = checkpoint;
+msg.freezeTs = end;
+metadata.fromTs = "" + checkpoint.cursorTs;
+if (checkpoint.batches == 0) metadata.fromTs = "" + (start - age * 1000);
+metadata.toTs = "" + end;
+metadata.machineState = "[]";
+return {msg: msg, metadata: metadata, msgType: "FACTORY_AVAILABILITY_QUERY"};

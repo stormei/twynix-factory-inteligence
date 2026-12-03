@@ -1,0 +1,1147 @@
+diff --git a/README.md b/README.md
+index 1a970cf..5e6bf56 100644
+--- a/README.md
++++ b/README.md
+@@ -322,3 +322,15 @@ Also complete:
+ ## License
+ 
+ This project is licensed under the Apache License 2.0. See `LICENSE`.
++
++### Factory downtime review (POC)
++
++`GET /api/factory/machines/:machineId/downtime`, `POST .../:periodId/prepare` and `POST .../:periodId/reason` provide tenant-admin-only preparation and reason writes, using the caller's ThingsBoard token. The fixed TBEL spec generates scheduled non-RUNNING intervals and verifies them against an existing finalized `availabilityDailyReport`; no telemetry or rule chain is edited. The MACHINE's separate `downtimeReview` SERVER_SCOPE journal stores progress, frozen days and append-only reason revisions with server-derived user/time. Generic SERVER_SCOPE writes to this reserved attribute are denied.
++
++Deploy **one proxy process/replica** for this POC: the per-machine lock prevents concurrent journal writes only in one process. Multi-process atomicity, archival, tamper-proof compliance retention and broader operator permissions remain separate gates. The journal rejects more than 62 days, 2000 events per day or 180000 serialized bytes without evicting history. Direct privileged ThingsBoard administration can bypass proxy policy; configure administrative access and native audit retention separately.
++
++Reason payload: `{eventId, expectedRevision, reasonId, note, requestId}`. Reasons: `MAINTENANCE`, `MATERIAL`, `SETUP`, `BREAKDOWN`, `OTHER`, or null to clear. Notes are limited to 500 characters; requestId is a UUID for idempotent retry. Caller-supplied user/time or event boundaries are refused. Changed report fingerprints or stale event revisions return 409. A successful response includes readback-verified journal data; readiness does not imply complete source coverage. Ordinary ThingsBoard-authorized attribute reads remain available to read-only viewers.
++
++### Factory machine notes and handover
++
++`GET/POST /api/factory/machines/:machineId/notes` store an append-only SERVER_SCOPE machineNotes journal through the caller token. Tenant administrators write; authorized viewers read. Trusted author/time, expected revision, idempotent request ID and readback are required. Generic SERVER_SCOPE replacement of machineNotes/downtimeReview is denied. Limits fail without eviction (200 notes, 400 operations, 180000 bytes). Per-machine locks support a single proxy process; multi-replica atomicity and archival are not established. No industrial calculation or additional database is introduced.
+diff --git a/app.js b/app.js
+index fd22310..28a53eb 100644
+--- a/app.js
++++ b/app.js
+@@ -14,6 +14,9 @@ const helmet = require('helmet'); // ← MUST-DO: security headers
+ const { createTwynixOplogRouter, createOplogEmitter } = require('./src/twynix-oplog');
+ const { createCameraAssetsRouter } = require('./src/camera-assets');
+ const { createAlarmAckGuard } = require('./src/alarm-ack-guard');
++const { createDowntimeRouter } = require('./src/factory-downtime');
++const { containsFactoryJournal } = require('./src/factory-attribute-policy');
++const { createNotesRouter } = require('./src/factory-notes');
+ const { createTelemetryWriteGuard } = require('./src/telemetry-write-policy');
+ const { createTrendQueryHandler } = require('./src/iotdb-trend-query');
+ const { createIotdbSchemaHandler } = require('./src/iotdb-schema');
+@@ -1334,6 +1337,15 @@ function auditRpcResponse(req, statusCode, transportError = false) {
+ /* -----------------------------------------------------------------
+    Management write allowlist (incl. SERVER_SCOPE for admins)
+ ------------------------------------------------------------------ */
++// Keep audited downtime records behind their dedicated append-only endpoint.
++app.use('/api/plugins/telemetry', (req,res,next) => {
++  if (!/^(POST|PUT)$/i.test(req.method) || !/\/SERVER_SCOPE\/?$/i.test(req.path)) return next();
++  express.json({limit:config.PROXY_MAX_BODY_BYTES || '256kb'})(req,res,(err) => {
++    if(err)return next(err);
++    if (req.body && containsFactoryJournal(req.body)) return res.status(403).json({error:'Use the audited Factory operations endpoint.'});
++    next();
++  });
++});
+ const UUID_RX = '[0-9a-fA-F-]{36}';
+ const MGMT_POLICIES = [
+   ...TWIN_CONFIGURATION_RULES,
+@@ -1505,6 +1517,9 @@ async function requireValidUser(req, res) {
+   return { userToken, userId, tenantId };
+ }
+ 
++app.use(createDowntimeRouter({express,ax,base:config.THINGSBOARD_URL,requireValidUser}));
++app.use(createNotesRouter({express,ax,base:config.THINGSBOARD_URL,requireValidUser}));
++
+ app.use(createTwynixOplogRouter({
+   config,
+   ax,
+diff --git a/src/factory-attribute-policy.js b/src/factory-attribute-policy.js
+new file mode 100644
+index 0000000..1d9b438
+--- /dev/null
++++ b/src/factory-attribute-policy.js
+@@ -0,0 +1,11 @@
++// Audit journals may only be written through caller-verified append-only endpoints.
++function containsFactoryJournal(body) {
++  return (
++    !!body &&
++    typeof body === "object" &&
++    ["downtimeReview", "machineNotes"].some((key) =>
++      Object.prototype.hasOwnProperty.call(body, key),
++    )
++  );
++}
++module.exports = { containsFactoryJournal };
+diff --git a/src/factory-downtime-spec.json b/src/factory-downtime-spec.json
+new file mode 100644
+index 0000000..9257569
+--- /dev/null
++++ b/src/factory-downtime-spec.json
+@@ -0,0 +1,5 @@
++{
++  "schemaVersion": 1,
++  "prepare": "function minimum(a, b) { return a < b ? a : b; }\nfunction maximum(a, b) { return a > b ? a : b; }\n// Factory availability v1. Runtime schedule resolution stays in ThingsBoard.\nfunction plusDay(day, delta) {\n    return new Date(new Date(day + \"T00:00:00Z\").getTime() + delta * 86400000).toISOString().substring(0, 10);\n}\nfunction boundary(day, time, zone) {\n    if (time == \"24:00\") { day = plusDay(day, 1); time = \"00:00\"; }\n    return new Date(day + \" \" + time, \"yyyy-MM-dd HH:mm\", \"en\", zone).getTime();\n}\nfunction revisionOn(calendar, day) {\n    var selected = null;\n    foreach (revision : calendar.revisions) {\n        if (revision.effectiveFrom.compareTo(day) <= 0 &&\n            (selected == null || revision.effectiveFrom.compareTo(selected.effectiveFrom) > 0)) selected = revision;\n    }\n    return selected;\n}\nfunction exceptionOn(revision, day) {\n    foreach (exception : revision.exceptions) { if (exception.date == day) return exception; }\n    return null;\n}\nfunction minutes(time) {\n    return parseInt(time.substring(0, 2)) * 60 + parseInt(time.substring(3, 5));\n}\nvar calendar = JSON.parse(metadata.ss_productionCalendar);\nif (calendar.schemaVersion != 1 || calendar.revisions.size() == 0) return {msg: {error: \"No valid production calendar.\"}, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_ERROR\"};\nvar now = msg.runTs;\nif (now == null) now = new Date().getTime();\nvar age = msg.maxSampleAgeSeconds;\nif (age == null || age < 1 || age > 3600) return {msg: {error: \"Configure state sample validity between 1 and 3600 seconds.\"}, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_ERROR\"};\nvar zone = calendar.revisions[calendar.revisions.size() - 1].timezone;\n// Timezone changes need an explicit reporting-boundary migration policy.\nforeach (revision : calendar.revisions) { if (revision.timezone != zone) return {msg: {error: \"Calendar timezone revision changes are not supported by availability v1.\"}, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_ERROR\"}; }\nvar day = new Date(now).toLocaleString(\"en\", JSON.stringify({timeZone: zone, pattern: \"yyyy-MM-dd\"}));\nvar yesterday = plusDay(day, -1);\nvar previous = null;\nif (metadata.availabilityDailyCheckpoint != null && metadata.availabilityDailyCheckpoint.length() > 0) previous = JSON.parse(metadata.availabilityDailyCheckpoint);\nif (previous != null && previous.finalizerVersion == 1) {\n    day = previous.finalized == true ? plusDay(previous.periodId, 1) : previous.periodId;\n} else day = yesterday;\nif (day.compareTo(calendar.revisions[0].effectiveFrom) < 0) day = calendar.revisions[0].effectiveFrom;\nif (day.compareTo(yesterday) > 0 || now < boundary(plusDay(day, 1), \"00:00\", zone) + 300000) return {msg:{},metadata:metadata,msgType:\"FACTORY_REPORT_WAIT\"};\nmetadata.availabilitySummary = previous == null ? \"\" : JSON.stringify(previous);\nvar current = revisionOn(calendar, day);\nif (current == null) return {msg: {error: \"No calendar revision is effective for this day.\"}, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_ERROR\"};\nvar start = boundary(day, \"00:00\", zone);\nvar end = minimum(now, boundary(plusDay(day, 1), \"00:00\", zone));\nvar windows = [];\nvar todayException = exceptionOn(current, day);\nif (todayException != null) {\n    foreach (window : todayException.windows) windows.add({start: boundary(day, window.start, zone), end: boundary(day, window.end, zone)});\n} else {\n    foreach (origin : [plusDay(day, -1), day]) {\n        var revision = revisionOn(calendar, origin);\n        if (revision != null && exceptionOn(revision, origin) == null) {\n        var weekday = new Date(origin + \"T00:00:00Z\").getUTCDay();\n        foreach (shift : revision.shifts) {\n            if (shift.days.contains(weekday)) {\n            var overnight = minutes(shift.end) < minutes(shift.start);\n            var stopDay = overnight ? plusDay(origin, 1) : origin;\n            var pieces = [{start: boundary(origin, shift.start, zone), end: boundary(stopDay, shift.end, zone)}];\n            foreach (pause : shift.breaks) {\n                var pauseDay = overnight && minutes(pause.start) < minutes(shift.start) ? plusDay(origin, 1) : origin;\n                var pauseStopDay = overnight && minutes(pause.end) < minutes(shift.start) ? plusDay(origin, 1) : origin;\n                var pauseStart = boundary(pauseDay, pause.start, zone);\n                var pauseEnd = boundary(pauseStopDay, pause.end, zone);\n                var remaining = [];\n                foreach (piece : pieces) {\n                    if (pauseEnd <= piece.start || pauseStart >= piece.end) remaining.add(piece);\n                    else {\n                        if (pauseStart > piece.start) remaining.add({start: piece.start, end: pauseStart});\n                        if (pauseEnd < piece.end) remaining.add({start: pauseEnd, end: piece.end});\n                    }\n                }\n                pieces = remaining;\n            }\n            foreach (piece : pieces) windows.add(piece);\n            }\n        }\n        }\n    }\n}\nvar clipped = [];\nforeach (window : windows) {\n    var a = maximum(start, window.start); var b = minimum(end, window.end);\n    if (b > a) clipped.add({start: a, end: b});\n}\n// Sort and reject overlapping schedule windows before integrating history.\nfor (var i = 0; i < clipped.size(); i++) {\n    for (var j = i + 1; j < clipped.size(); j++) {\n        if (clipped[j].start < clipped[i].start) { var swap = clipped[i]; clipped[i] = clipped[j]; clipped[j] = swap; }\n    }\n}\nvar planned = 0L; var previousEnd = -1L;\nforeach (window : clipped) {\n    if (window.start < previousEnd) return {msg: {error: \"Overlapping calendar windows.\"}, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_ERROR\"};\n    planned += window.end - window.start; previousEnd = window.end;\n}\nmsg = {\n    schemaVersion: 1, periodId: day, periodStart: start, periodEnd: end,\n    calendarRevision: current.id, timezone: zone, windows: clipped, plannedMs: planned,\n    maxSampleAgeMs: age * 1000, runningMs: 0, downtimeMs: 0,\n    stateMs: { RUNNING: 0, IDLE: 0, STOPPED: 0, SETUP: 0, FAULT: 0 },\n    previous: null, pages: 0, records: 0, historyLimited: false,\n    calculatedAt: now\n};\n// V2 freezes a prefix and replays the recent tail on each tick.\nvar grace = 300000;\nvar checkpoint = null;\nvar encoded = metadata.availabilitySummary;\nif (encoded != null && encoded.length() > 0) {\n    var prior = JSON.parse(encoded);\n    if (prior.checkpoint != null) {\n        var candidate = prior.checkpoint;\n        if (candidate.calculationVersion == 2 && candidate.periodId == day &&\n            candidate.calendarFingerprint == metadata.ss_productionCalendar &&\n            candidate.maxSampleAgeMs == age * 1000 && candidate.latenessMs == grace &&\n            candidate.cursorTs >= start && candidate.cursorTs <= end) checkpoint = candidate;\n    }\n}\nif (checkpoint == null) {\n    checkpoint = {\n        calculationVersion: 2, periodId: day, calendarFingerprint: metadata.ss_productionCalendar,\n        maxSampleAgeMs: age * 1000, latenessMs: grace, cursorTs: start,\n        stateMs: {RUNNING: 0, IDLE: 0, STOPPED: 0, SETUP: 0, FAULT: 0},\n        observations: 0, batches: 0\n    };\n}\nmsg.checkpoint = checkpoint;\nmsg.freezeTs = end;\nmetadata.fromTs = \"\" + checkpoint.cursorTs;\nif (checkpoint.batches == 0) metadata.fromTs = \"\" + (start - age * 1000);\nmetadata.toTs = \"\" + end;\nmetadata.machineState = \"[]\";\nreturn {msg: msg, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_QUERY\"};\n",
++  "integrate": "function minimum(a,b) { return a < b ? a : b; }\nfunction maximum(a,b) { return a > b ? a : b; }\nfunction planned(windows, from, to) {\n    var total = 0L;\n    foreach (window : windows) total += maximum(0L, minimum(to,window.end)-maximum(from,window.start));\n    return total;\n}\nfunction add(result, observation, from, nextTs, windows, age) {\n    if (observation == null) return;\n    var state = observation.value;\n    if (state != \"RUNNING\" && state != \"IDLE\" && state != \"STOPPED\" && state != \"SETUP\" && state != \"FAULT\") return;\n    var a = maximum(from,observation.ts);\n    var b = minimum(nextTs,observation.ts+age);\n    if (b > a) {\n    result.stateMs[state] += planned(windows,a,b);\n    if (state != \"RUNNING\") { foreach (window : windows) {\n        var start = maximum(a,window.start); var end = minimum(b,window.end);\n        if (end > start) {\n            var last = result.events.size() > 0 ? result.events[result.events.size()-1] : null;\n            if (last != null && last.state == state && last.end == start) last.end = end;\n            else result.events.add({start:start,end:end,state:state});\n            if (result.events.size() > 2000) throw new RuntimeException(\"Downtime event limit reached.\");\n        }\n    }}\n}\n}\nfunction evaluate(report, rows, untilTs) {\n    var priorEvents = []; if (report.checkpoint.events != null) priorEvents = JSON.parse(JSON.stringify(report.checkpoint.events)); var ledger = {stateMs: JSON.parse(JSON.stringify(report.checkpoint.stateMs)), events: priorEvents};\n    var previous = report.checkpoint.lastPoint;\n    var anchor = previous;\n    foreach (row : rows) {\n        add(ledger,previous,report.checkpoint.cursorTs,minimum(untilTs,row.ts),report.windows,report.maxSampleAgeMs);\n        previous = row;\n        if (row.ts <= untilTs) anchor = row;\n    }\n    add(ledger,previous,report.checkpoint.cursorTs,untilTs,report.windows,report.maxSampleAgeMs);\n    var result = ledger;\n    if (anchor != null) result.lastPoint = anchor;\n    return result;\n}\nvar rows = JSON.parse(metadata.machineState);\nvar previousTs = -1L;\nforeach (row : rows) {\n    if (row.ts > msg.periodEnd || row.ts < parseLong(metadata.fromTs)) return {msg:{error:\"Invalid history batch boundary.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\n    if (row.ts <= previousTs) return {msg:{error:\"History must have unique ascending timestamps.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\n    previousTs = row.ts;\n}\nvar limited = rows.size() == 1000 && previousTs < msg.periodEnd;\nvar computedThrough = msg.periodEnd;\nif (limited) computedThrough = maximum(msg.checkpoint.cursorTs,previousTs);\nvar freeze = maximum(msg.checkpoint.cursorTs,minimum(msg.freezeTs,computedThrough));\nvar frozen = evaluate(msg,rows,freeze);\nvar current = evaluate(msg,rows,computedThrough);\nvar checkpoint = msg.checkpoint;\ncheckpoint.cursorTs = freeze;\ncheckpoint.stateMs = frozen.stateMs;\ncheckpoint.events = frozen.events;\ncheckpoint.batches += 1;\nvar added = 0;\nforeach (row : rows) { if (row.ts <= freeze) added += 1; }\ncheckpoint.observations += added;\nif (frozen.lastPoint != null) checkpoint.lastPoint = frozen.lastPoint;\nvar states = {};\nvar known = 0L;\nforeach (state : [\"RUNNING\",\"IDLE\",\"STOPPED\",\"SETUP\",\"FAULT\"]) {\n    states[state] = current.stateMs[state] / 1000.0;\n    known += current.stateMs[state];\n}\nvar processedPlanned = planned(msg.windows,msg.periodStart,computedThrough);\nvar pending = maximum(0L,msg.plannedMs-processedPlanned);\nvar unknown = maximum(0L,processedPlanned-known);\nvar status = \"COMPLETE\";\nif (limited) status = \"CATCHING_UP\";\nelse if (msg.plannedMs == 0) status = \"NO_PLANNED_TIME\";\nelse if (unknown > 0) status = \"INCOMPLETE\";\nvar summary = {\n    schemaVersion:1,calculationVersion:2,periodId:msg.periodId,periodStart:msg.periodStart,periodEnd:msg.periodEnd,\n    calendarRevision:msg.calendarRevision,timezone:msg.timezone,\n    scheduledSeconds:msg.plannedMs/1000.0,uptimeSeconds:current.stateMs.RUNNING/1000.0,\n    downtimeSeconds:(known-current.stateMs.RUNNING)/1000.0,unknownSeconds:unknown/1000.0,pendingSeconds:pending/1000.0,\n    stateSeconds:states,status:status,availabilityValid:false,calculatedAt:msg.calculatedAt,\n    computedThrough:computedThrough,observationsInBatch:rows.size(),maxSampleAgeSeconds:msg.maxSampleAgeMs/1000,\n    latenessSeconds:checkpoint.latenessMs/1000,checkpoint:checkpoint\n};\nif (msg.plannedMs > 0) summary.coveragePercent = 100.0*known/msg.plannedMs;\nif (status == \"COMPLETE\") {summary.availabilityPercent = 100.0*current.stateMs.RUNNING/msg.plannedMs;summary.availabilityValid = true;}\n// Publish scalar reporting keys from this same result, retaining the checkpoint.\n// All values share the tick timestamp. Consumers must check validity and timestamp\n// because an omitted percentage can leave an older value in latest telemetry.\nvar values = {\n    availabilitySummary:summary,\n    scheduledSeconds:summary.scheduledSeconds,uptimeSeconds:summary.uptimeSeconds,\n    downtimeSeconds:summary.downtimeSeconds,unknownSeconds:summary.unknownSeconds,\n    pendingSeconds:summary.pendingSeconds,availabilityValid:summary.availabilityValid,\n    availabilityStatus:summary.status,\n    runningSeconds:states.RUNNING,idleSeconds:states.IDLE,stoppedSeconds:states.STOPPED,\n    setupSeconds:states.SETUP,faultSeconds:states.FAULT,\n    calculatedAt:summary.calculatedAt,computedThrough:summary.computedThrough,\n    availabilityPeriodId:summary.periodId,availabilityPeriodStart:summary.periodStart,\n    availabilityPeriodEnd:summary.periodEnd,availabilityCalendarRevision:summary.calendarRevision,\n    availabilityTimezone:summary.timezone\n};\nif (msg.plannedMs > 0) values.coveragePercent = summary.coveragePercent;\nif (summary.availabilityValid) values.availabilityPercent = summary.availabilityPercent;\nsummary.finalizerVersion = 1;\nsummary.finalized = status != \"CATCHING_UP\";\nvar dailyValues = {availabilityDailyCheckpoint:summary};\nif (summary.finalized) {\n    var report = JSON.parse(JSON.stringify(summary));\n    report.downtimeEvents = current.events;\n    report.remove(\"checkpoint\");\n    report.reportRevision = 1;\n    report.finalizedAt = msg.calculatedAt;\n    dailyValues.availabilityDailyReport = report;\n}\nreturn {msg:{ts:msg.periodEnd-1,values:dailyValues},metadata:{},msgType:\"POST_TELEMETRY_REQUEST\"};\n"
++}
+diff --git a/src/factory-downtime.js b/src/factory-downtime.js
+new file mode 100644
+index 0000000..91f8547
+--- /dev/null
++++ b/src/factory-downtime.js
+@@ -0,0 +1,427 @@
++"use strict";
++const { createHash, randomUUID } = require("node:crypto");
++const spec = require("./factory-downtime-spec.json");
++const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++const DAY = /^\d{4}-\d{2}-\d{2}$/;
++const REASONS = ["MAINTENANCE", "MATERIAL", "SETUP", "BREAKDOWN", "OTHER"];
++const hash = (x) =>
++  createHash("sha256").update(JSON.stringify(x)).digest("hex");
++function fail(message, status = 400) {
++  throw Object.assign(new Error(message), { status });
++}
++function decode(x) {
++  return typeof x === "string" ? JSON.parse(x) : x;
++}
++function annotation(body, period, user, now) {
++  if (
++    !body ||
++    Object.keys(body).some(
++      (k) =>
++        ![
++          "eventId",
++          "expectedRevision",
++          "reasonId",
++          "note",
++          "requestId",
++        ].includes(k),
++    )
++  )
++    fail("Invalid reason request.");
++  if (
++    !UUID.test(body.requestId || "") ||
++    !Number.isInteger(body.expectedRevision) ||
++    body.expectedRevision < 0
++  )
++    fail("Invalid revision.");
++  const event = period.events.find((e) => e.id === body.eventId);
++  if (!event) fail("Downtime event was not found.", 404);
++  if (body.reasonId !== null && !REASONS.includes(body.reasonId))
++    fail("Choose a valid downtime reason.");
++  if (
++    typeof body.note !== "string" ||
++    body.note.length > 500 ||
++    /[\x00-\x08\x0b-\x1f]/.test(body.note)
++  )
++    fail("Note must be at most 500 characters.");
++  const prior = period.history.filter((r) => r.eventId === event.id);
++  if (prior.length !== body.expectedRevision)
++    fail("This reason changed. Refresh before saving.", 409);
++  return {
++    eventId: event.id,
++    revision: prior.length + 1,
++    reasonId: body.reasonId,
++    note: body.note.trim(),
++    requestId: body.requestId,
++    actorId: user.id.id,
++    actorLabel: user.email || user.firstName || user.id.id,
++    at: now,
++  };
++}
++function validateEvents(events, report) {
++  if (
++    !Array.isArray(events) ||
++    events.length > 2000 ||
++    ["IDLE", "STOPPED", "SETUP", "FAULT"].some(
++      (s) => !Number.isFinite(report.stateSeconds?.[s]),
++    )
++  )
++    fail("Invalid downtime result.", 502);
++  let last = report.periodStart;
++  const states = { IDLE: 0, STOPPED: 0, SETUP: 0, FAULT: 0 };
++  for (const e of events) {
++    if (
++      !Object.hasOwn(states, e.state) ||
++      !Number.isSafeInteger(e.start) ||
++      !Number.isSafeInteger(e.end) ||
++      e.start < last ||
++      e.end <= e.start ||
++      e.end > report.periodEnd
++    )
++      fail("Invalid downtime event boundaries.", 502);
++    states[e.state] += (e.end - e.start) / 1000;
++    last = e.end;
++  }
++  for (const s of Object.keys(states))
++    if (Math.abs(states[s] - report.stateSeconds[s]) > 0.01)
++      fail(
++        "Recorded history no longer matches the finalized report. No downtime detail was saved.",
++        409,
++      );
++  return events.map((e) => ({
++    ...e,
++    id: hash([report.periodId, report.reportRevision, e.start, e.end, e.state]),
++    seconds: (e.end - e.start) / 1000,
++  }));
++}
++function createDowntimeRouter({ express, ax, base, requireValidUser }) {
++  const router = express.Router();
++  const locks = new Set();
++  const prefix = "/api/factory/machines/:machineId/downtime";
++  async function context(req, res) {
++    const auth = await requireValidUser(req, res);
++    if (!auth) return null;
++    const id = String(req.params.machineId).toLowerCase();
++    if (!UUID.test(id)) fail("Invalid machine ID.");
++    const headers = { "X-Authorization": `Bearer ${auth.userToken}` };
++    const get = async (path) => (await ax.get(base + path, { headers })).data;
++    const post = async (path, body) =>
++      (await ax.post(base + path, body, { headers })).data;
++    const [user, asset] = await Promise.all([
++      get("/api/auth/user"),
++      get("/api/assets?assetIds=" + id),
++    ]);
++    if (
++      !Array.isArray(asset) ||
++      asset.length !== 1 ||
++      asset[0].type !== "MACHINE"
++    )
++      fail("Select a MACHINE asset.");
++    if (user.authority !== "TENANT_ADMIN")
++      fail("Downtime review currently requires a tenant administrator.", 403);
++    return { id, user, get, post, path: `/api/plugins/telemetry/ASSET/${id}` };
++  }
++  async function load(c) {
++    const attrs = await c.get(
++      c.path + "/values/attributes/SERVER_SCOPE?keys=downtimeReview",
++    );
++    const value = attrs.find((a) => a.key === "downtimeReview")?.value;
++    const journal =
++      value == null
++        ? { schemaVersion: 1, revision: 0, periods: [] }
++        : decode(value);
++    if (
++      journal.schemaVersion !== 1 ||
++      !Number.isInteger(journal.revision) ||
++      !Array.isArray(journal.periods)
++    )
++      fail("Downtime review storage needs administrator review.", 409);
++    return journal;
++  }
++  async function save(c, j) {
++    j.revision++;
++    if (Buffer.byteLength(JSON.stringify(j)) > 180000)
++      fail(
++        "Downtime review storage is full. Archive it before adding more records.",
++        409,
++      );
++    await c.post(c.path + "/SERVER_SCOPE", { downtimeReview: j });
++    if (hash(await load(c)) !== hash(j))
++      fail("Save could not be confirmed. Refresh before retrying.", 409);
++  }
++  async function execute(c, expression, msg, metadata) {
++    const now = Date.now();
++    const r = await c.post("/api/calculatedField/testScript", {
++      expression:
++        'var msg=JSON.parse(body);var metadata=JSON.parse(meta);var msgType="TEST";\n' +
++        expression,
++      arguments: {
++        body: { type: "SINGLE_VALUE", ts: now, value: JSON.stringify(msg) },
++        meta: {
++          type: "SINGLE_VALUE",
++          ts: now,
++          value: JSON.stringify(metadata),
++        },
++      },
++    });
++    if (r.error)
++      fail(
++        "ThingsBoard downtime calculation failed: " +
++          String(r.error).slice(0, 300),
++        502,
++      );
++    return decode(r.output);
++  }
++  async function finalized(c, date) {
++    const midnight = Date.parse(date + "T00:00:00Z");
++    if (
++      !Number.isFinite(midnight) ||
++      new Date(midnight).toISOString().slice(0, 10) !== date
++    )
++      fail("Invalid report date.");
++    const raw = await c.get(
++      c.path +
++        `/values/timeseries?keys=availabilityDailyReport&startTs=${midnight - 86400000}&endTs=${midnight + 172800000}&agg=NONE&orderBy=DESC&limit=4`,
++    );
++    const reports = (raw.availabilityDailyReport || [])
++      .map((p) => ({ r: decode(p.value), ts: p.ts }))
++      .filter((p) => p.r.periodId === date);
++    if (reports.length !== 1)
++      fail("One finalized daily report is required.", 409);
++    const { r, ts } = reports[0];
++    const states = ["RUNNING", "IDLE", "STOPPED", "SETUP", "FAULT"];
++    if (
++      r.schemaVersion !== 1 ||
++      !Number.isInteger(r.reportRevision) ||
++      r.reportRevision < 1 ||
++      !Number.isSafeInteger(r.periodStart) ||
++      !Number.isSafeInteger(r.periodEnd) ||
++      r.periodEnd <= r.periodStart ||
++      !Number.isFinite(r.finalizedAt) ||
++      r.finalizedAt !== r.calculatedAt ||
++      r.finalizedAt < r.periodEnd + 300000 ||
++      [
++        "scheduledSeconds",
++        "uptimeSeconds",
++        "downtimeSeconds",
++        "unknownSeconds",
++      ].some((k) => !Number.isFinite(r[k]) || r[k] < 0) ||
++      states.some(
++        (k) => !Number.isFinite(r.stateSeconds?.[k]) || r.stateSeconds[k] < 0,
++      ) ||
++      Math.abs(
++        r.scheduledSeconds -
++          r.uptimeSeconds -
++          r.downtimeSeconds -
++          r.unknownSeconds,
++      ) > 0.01 ||
++      Math.abs(r.stateSeconds.RUNNING - r.uptimeSeconds) > 0.01 ||
++      Math.abs(
++        states.slice(1).reduce((n, k) => n + r.stateSeconds[k], 0) -
++          r.downtimeSeconds,
++      ) > 0.01
++    )
++      fail("The finalized report failed validation.", 409);
++
++    if (
++      r.finalized !== true ||
++      r.finalizerVersion !== 1 ||
++      r.pendingSeconds !== 0 ||
++      r.checkpoint ||
++      ts !== r.periodEnd - 1 ||
++      !Number.isFinite(r.maxSampleAgeSeconds) ||
++      r.calculationVersion !== 2
++    )
++      fail("The finalized report is incompatible with downtime review.", 409);
++    return r;
++  }
++  const view = (j) => ({
++    schemaVersion: 1,
++    revision: j.revision,
++    periods: j.periods.map(({ progress, completedEvents, ...p }) => ({
++      ...p,
++      processedThrough: progress?.checkpoint?.cursorTs,
++    })),
++  });
++  const handle = (write, fn) => async (req, res) => {
++    let key;
++    try {
++      const c = await context(req, res);
++      if (!c) return;
++      if (write) {
++        if (locks.has(c.id))
++          fail("Another review operation is in progress. Try again.", 409);
++        key = c.id;
++        locks.add(key);
++      }
++      const j = await load(c);
++      await fn(req, c, j);
++      res.json(view(j));
++    } catch (e) {
++      res.status(e.status || e.response?.status || 502).json({
++        error: e.status
++          ? e.message
++          : "ThingsBoard could not complete downtime review.",
++      });
++    } finally {
++      if (key) locks.delete(key);
++    }
++  };
++  router.get(
++    prefix,
++    handle(false, async () => {}),
++  );
++  router.post(
++    prefix + "/:periodId/prepare",
++    express.json({ limit: "2kb" }),
++    handle(true, async (req, c, j) => {
++      if (!DAY.test(req.params.periodId)) fail("Invalid report date.");
++      const date = req.params.periodId;
++      const r = await finalized(c, date);
++      const fingerprint = hash(r);
++      let period = j.periods.find((p) => p.periodId === date);
++      if (period && period.reportFingerprint !== fingerprint)
++        fail(
++          "The report revision changed. Existing reason records were preserved for review.",
++          409,
++        );
++      if (period?.status === "READY") return;
++      const attrs = await c.get(
++        c.path + "/values/attributes/SERVER_SCOPE?keys=productionCalendar",
++      );
++      const calendar = attrs.find((a) => a.key === "productionCalendar")?.value;
++      if (!calendar) fail("A saved production calendar is required.", 409);
++      const encoded = JSON.stringify(decode(calendar));
++      if (period && period.calendarFingerprint !== hash(decode(calendar)))
++        fail(
++          "The calendar changed during processing. Restart review after administrator inspection.",
++          409,
++        );
++      // Transport only completed server-produced intervals outside the TBEL checkpoint.
++      // Carry its last interval so TBEL can merge a continuation across batches.
++      if (period?.progress?.checkpoint?.events?.length > 1) {
++        const emitted = period.progress.checkpoint.events;
++        period.completedEvents = (period.completedEvents || []).concat(
++          emitted.slice(0, -1),
++        );
++        period.progress.checkpoint.events = emitted.slice(-1);
++      }
++      const previous = period?.progress || {
++        finalizerVersion: 1,
++        finalized: false,
++        periodId: date,
++      };
++      const p = await execute(
++        c,
++        spec.prepare,
++        { runTs: r.finalizedAt, maxSampleAgeSeconds: r.maxSampleAgeSeconds },
++        {
++          ss_productionCalendar: encoded,
++          availabilityDailyCheckpoint: JSON.stringify(previous),
++        },
++      );
++      if (
++        p.msgType !== "FACTORY_AVAILABILITY_QUERY" ||
++        p.msg.periodId !== date ||
++        p.msg.periodStart !== r.periodStart ||
++        p.msg.periodEnd !== r.periodEnd ||
++        p.msg.calendarRevision !== r.calendarRevision ||
++        Math.abs(p.msg.plannedMs / 1000 - r.scheduledSeconds) > 0.01
++      )
++        fail("The saved calendar no longer matches this finalized day.", 409);
++      const history = await c.get(
++        c.path +
++          `/values/timeseries?keys=machineState&startTs=${p.metadata.fromTs}&endTs=${p.metadata.toTs}&agg=NONE&orderBy=ASC&limit=1000`,
++      );
++      p.metadata.machineState = JSON.stringify(history.machineState || []);
++      const result = await execute(c, spec.integrate, p.msg, p.metadata);
++      const values = result.msg?.values;
++      if (!values?.availabilityDailyCheckpoint)
++        fail("ThingsBoard returned an invalid downtime calculation.", 502);
++      if (!period) {
++        if (j.periods.length >= 62)
++          fail(
++            "Downtime review storage is full. Archive it before adding more days.",
++            409,
++          );
++        period = {
++          periodId: date,
++          reportFingerprint: fingerprint,
++          calendarFingerprint: hash(decode(calendar)),
++          reportRevision: r.reportRevision,
++          calendarRevision: r.calendarRevision,
++          timezone: r.timezone,
++          periodStart: r.periodStart,
++          periodEnd: r.periodEnd,
++          downtimeSeconds: r.downtimeSeconds,
++          status: "PROCESSING",
++          events: [],
++          history: [],
++          preparedBy: c.user.id.id,
++          preparedAt: Date.now(),
++        };
++        j.periods.push(period);
++      }
++      if (values.availabilityDailyReport) {
++        const computed = values.availabilityDailyReport;
++        for (const k of [
++          "scheduledSeconds",
++          "uptimeSeconds",
++          "downtimeSeconds",
++          "unknownSeconds",
++        ])
++          if (Math.abs(computed[k] - r[k]) > 0.01)
++            fail(
++              "Recorded history no longer matches the finalized report. No downtime detail was saved.",
++              409,
++            );
++        period.events = validateEvents(
++          (period.completedEvents || []).concat(computed.downtimeEvents),
++          r,
++        );
++        period.status = "READY";
++        delete period.progress;
++        delete period.completedEvents;
++      } else {
++        period.progress = values.availabilityDailyCheckpoint;
++        const emitted = period.progress.checkpoint.events || [];
++        period.completedEvents = (period.completedEvents || []).concat(
++          emitted.slice(0, -1),
++        );
++        period.progress.checkpoint.events = emitted.slice(-1);
++        if (period.completedEvents.length + emitted.slice(-1).length > 2000)
++          fail("Downtime event limit reached.", 409);
++      }
++      await save(c, j);
++    }),
++  );
++  router.post(
++    prefix + "/:periodId/reason",
++    express.json({ limit: "4kb" }),
++    handle(true, async (req, c, j) => {
++      const p = j.periods.find((p) => p.periodId === req.params.periodId);
++      if (!p || p.status !== "READY")
++        fail("Prepare finalized downtime detail first.", 409);
++      if (hash(await finalized(c, p.periodId)) !== p.reportFingerprint)
++        fail(
++          "The finalized report changed. Existing annotations were preserved.",
++          409,
++        );
++      const duplicate = p.history.find(
++        (r) => r.requestId === req.body?.requestId,
++      );
++      if (duplicate) {
++        if (
++          duplicate.eventId !== req.body.eventId ||
++          duplicate.reasonId !== req.body.reasonId ||
++          duplicate.note !== req.body.note?.trim()
++        )
++          fail("Request ID already used.", 409);
++        return;
++      }
++      p.history.push(annotation(req.body, p, c.user, Date.now()));
++      await save(c, j);
++    }),
++  );
++  return router;
++}
++module.exports = { createDowntimeRouter, annotation, validateEvents, REASONS };
+diff --git a/src/factory-notes.js b/src/factory-notes.js
+new file mode 100644
+index 0000000..573c82e
+--- /dev/null
++++ b/src/factory-notes.js
+@@ -0,0 +1,189 @@
++const crypto = require("node:crypto");
++const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
++function fail(message, status = 400) {
++  const e = new Error(message);
++  e.status = status;
++  throw e;
++}
++function applyNote(journal, body, user, now = Date.now()) {
++  if (
++    !body ||
++    !UUID.test(body.requestId) ||
++    !Number.isSafeInteger(body.expectedRevision) ||
++    body.expectedRevision < 0
++  )
++    fail("Invalid note request.");
++  if (
++    journal.schemaVersion !== 1 ||
++    !Number.isSafeInteger(journal.revision) ||
++    journal.revision < 0 ||
++    !Array.isArray(journal.notes)
++  )
++    fail("Notes need administrator review.", 409);
++  if (
++    journal.notes.length > 200 ||
++    (journal.requests != null && !Array.isArray(journal.requests)) ||
++    journal.notes.some(
++      (n) =>
++        !UUID.test(n.id) ||
++        !["NOTE", "HANDOVER"].includes(n.kind) ||
++        typeof n.text !== "string" ||
++        !n.text.trim() ||
++        n.text.length > 2000 ||
++        !UUID.test(n.actorId) ||
++        !Number.isSafeInteger(n.at),
++    )
++  )
++    fail("Notes need administrator review.", 409);
++  const prior = (journal.requests || []).find((r) => r.id === body.requestId);
++  const fingerprint = crypto
++    .createHash("sha256")
++    .update(
++      JSON.stringify({
++        text: body.text,
++        kind: body.kind,
++        resolveId: body.resolveId,
++      }),
++    )
++    .digest("hex");
++  if (prior) {
++    if (prior.fingerprint !== fingerprint || prior.actorId !== user.id.id)
++      fail("Retry differs from saved request.", 409);
++    return journal;
++  }
++  if (body.expectedRevision !== journal.revision)
++    fail("Notes changed. Refresh before saving; your draft is retained.", 409);
++  const next = structuredClone(journal);
++  if (body.resolveId) {
++    const note = next.notes.find((n) => n.id === body.resolveId);
++    if (!note || note.kind !== "HANDOVER") fail("Select an existing handover.");
++    if (note.resolvedAt) fail("Handover is already resolved.", 409);
++    note.resolvedAt = now;
++    note.resolvedActorId = user.id.id;
++    note.resolvedBy = user.email || user.id.id;
++  } else {
++    if (
++      typeof body.text !== "string" ||
++      !body.text.trim() ||
++      body.text.trim().length > 2000 ||
++      !["NOTE", "HANDOVER"].includes(body.kind)
++    )
++      fail("Enter a note of up to 2000 characters.");
++    if (next.notes.length >= 200)
++      fail("Notes storage is full. Archive before adding more notes.", 409);
++    next.notes.push({
++      id: body.requestId,
++      text: body.text.trim(),
++      kind: body.kind,
++      actorId: user.id.id,
++      actorLabel: user.email || user.id.id,
++      at: now,
++    });
++  }
++  next.requests ||= [];
++  if (next.requests.length >= 400)
++    fail("Notes audit storage is full. Archive before continuing.", 409);
++  next.requests.push({
++    id: body.requestId,
++    fingerprint,
++    actorId: user.id.id,
++    at: now,
++  });
++  next.revision++;
++  if (Buffer.byteLength(JSON.stringify(next)) > 180000)
++    fail("Notes storage is full.", 409);
++  return next;
++}
++function createNotesRouter({ express, ax, base, requireValidUser }) {
++  const router = express.Router(),
++    locks = new Set();
++  const path = "/api/factory/machines/:machineId/notes";
++  async function context(req, res) {
++    const auth = await requireValidUser(req, res);
++    if (!auth) return null;
++    const id = req.params.machineId;
++    if (!UUID.test(id)) fail("Invalid machine ID.");
++    const headers = { "X-Authorization": `Bearer ${auth.userToken}` };
++    const get = async (p) => (await ax.get(base + p, { headers })).data;
++    const [user, assets] = await Promise.all([
++      get("/api/auth/user"),
++      get("/api/assets?assetIds=" + id),
++    ]);
++    if (
++      !Array.isArray(assets) ||
++      assets.length !== 1 ||
++      assets[0].type !== "MACHINE"
++    )
++      fail("Machine is unavailable.", 404);
++    return {
++      id,
++      user,
++      get,
++      post: async (p, b) => (await ax.post(base + p, b, { headers })).data,
++      path: `/api/plugins/telemetry/ASSET/${id}`,
++    };
++  }
++  async function load(c) {
++    const attrs = await c.get(
++      c.path + "/values/attributes/SERVER_SCOPE?keys=machineNotes",
++    );
++    const raw = attrs.find((a) => a.key === "machineNotes")?.value;
++    return raw === undefined
++      ? { schemaVersion: 1, revision: 0, notes: [], requests: [] }
++      : typeof raw === "string"
++        ? JSON.parse(raw)
++        : raw;
++  }
++  function handle(action) {
++    return async (req, res) => {
++      try {
++        const c = await context(req, res);
++        if (c) await action(c, req, res);
++      } catch (e) {
++        res
++          .status(
++            e.status ||
++              (e.response && [401, 403, 404].includes(e.response.status)
++                ? e.response.status
++                : 502),
++          )
++          .json({
++            error: e.status ? e.message : "Could not access machine notes.",
++          });
++      }
++    };
++  }
++  router.get(
++    path,
++    handle(async (c, req, res) =>
++      res.json({
++        journal: await load(c),
++        canWrite: c.user.authority === "TENANT_ADMIN",
++      }),
++    ),
++  );
++  router.post(
++    path,
++    express.json({ limit: "16kb" }),
++    handle(async (c, req, res) => {
++      if (c.user.authority !== "TENANT_ADMIN")
++        fail("Notes writes currently require a tenant administrator.", 403);
++      if (locks.has(c.id)) fail("Another note is saving. Try again.", 409);
++      locks.add(c.id);
++      try {
++        const original = await load(c);
++        const next = applyNote(original, req.body, c.user);
++        if (next !== original)
++          await c.post(c.path + "/SERVER_SCOPE", { machineNotes: next });
++        const saved = await load(c);
++        if (JSON.stringify(saved) !== JSON.stringify(next))
++          fail("Save could not be confirmed. Retry the same request.", 409);
++        res.json(saved);
++      } finally {
++        locks.delete(c.id);
++      }
++    }),
++  );
++  return router;
++}
++module.exports = { createNotesRouter, applyNote };
+diff --git a/src/security-policy.js b/src/security-policy.js
+index 8d90c9a..5eac5b7 100644
+--- a/src/security-policy.js
++++ b/src/security-policy.js
+@@ -60,6 +60,7 @@ const DEFAULT_PROXY_RULES = [
+ ];
+ 
+ const LOCAL_PATH_PREFIXES = [
++  '/api/factory/machines/',
+   '/telemetry',
+   '/query',
+   '/health',
+diff --git a/test/factory-downtime.test.js b/test/factory-downtime.test.js
+new file mode 100644
+index 0000000..e15cced
+--- /dev/null
++++ b/test/factory-downtime.test.js
+@@ -0,0 +1,214 @@
++const test = require("node:test");
++const assert = require("node:assert/strict");
++const express = require("express");
++const {
++  createDowntimeRouter,
++  annotation,
++  validateEvents,
++} = require("../src/factory-downtime");
++const uuid = "00000000-0000-0000-0000-000000000001";
++const event = {
++  id: "event",
++  start: 100,
++  end: 1000,
++  state: "STOPPED",
++  seconds: 0.9,
++};
++const user = { id: { id: uuid }, email: "operator", authority: "TENANT_ADMIN" };
++const input = {
++  eventId: "event",
++  expectedRevision: 0,
++  reasonId: "BREAKDOWN",
++  note: "  test  ",
++  requestId: uuid,
++};
++const report = {
++  schemaVersion: 1,
++  reportRevision: 1,
++  scheduledSeconds: 0.9,
++  uptimeSeconds: 0,
++  downtimeSeconds: 0.9,
++  unknownSeconds: 0,
++  stateSeconds: { RUNNING: 0, IDLE: 0, STOPPED: 0.9, SETUP: 0, FAULT: 0 },
++  calculatedAt: 302000,
++  periodId: "2026-09-30",
++  periodStart: 0,
++  periodEnd: 2000,
++  finalizedAt: 302000,
++  finalized: true,
++  finalizerVersion: 1,
++  pendingSeconds: 0,
++  calculationVersion: 2,
++  maxSampleAgeSeconds: 300,
++};
++const fingerprint = require("node:crypto")
++  .createHash("sha256")
++  .update(JSON.stringify(report))
++  .digest("hex");
++const period = () => ({
++  periodId: "2026-09-30",
++  reportFingerprint: fingerprint,
++  status: "READY",
++  events: [event],
++  history: [],
++});
++test("Reason revisions use trusted user and timestamp, trim notes, refuse spoofed fields", () => {
++  assert.deepEqual(annotation(input, period(), user, 123), {
++    eventId: "event",
++    revision: 1,
++    reasonId: "BREAKDOWN",
++    note: "test",
++    requestId: uuid,
++    actorId: uuid,
++    actorLabel: "operator",
++    at: 123,
++  });
++  for (const field of ["actorId", "at", "revision"])
++    assert.throws(() =>
++      annotation({ ...input, [field]: "spoof" }, period(), user, 123),
++    );
++});
++test("Reject stale revisions, missing events, unknown reasons and oversized notes", () => {
++  const p = period();
++  p.history.push(annotation(input, p, user, 123));
++  assert.throws(
++    () => annotation(input, p, user, 124),
++    (e) => e.status === 409,
++  );
++  for (const change of [
++    { eventId: "missing" },
++    { reasonId: "FAKE" },
++    { note: "x".repeat(501) },
++    { expectedRevision: -1 },
++  ])
++    assert.throws(() =>
++      annotation({ ...input, ...change }, period(), user, 123),
++    );
++});
++test("Clearing a reason appends a revision without deleting history", () => {
++  const p = period();
++  p.history.push(annotation(input, p, user, 123));
++  const next = annotation(
++    { ...input, reasonId: null, expectedRevision: 1 },
++    p,
++    user,
++    124,
++  );
++  assert.equal(next.revision, 2);
++  assert.equal(next.reasonId, null);
++  assert.equal(p.history.length, 1);
++});
++test("Boundary validation rejects overlap, unknown states and mismatched totals", () => {
++  const report = {
++    periodId: "2026-09-30",
++    reportRevision: 1,
++    periodStart: 0,
++    periodEnd: 2000,
++    stateSeconds: { IDLE: 0, STOPPED: 0.9, SETUP: 0, FAULT: 0 },
++  };
++  const events = validateEvents([event], report);
++  assert.equal(events[0].seconds, 0.9);
++  assert.equal(events[0].id.length, 64);
++  for (const rows of [
++    [{ ...event, state: "RUNNING" }],
++    [event, event],
++    [{ ...event, end: 3000 }],
++    [{ ...event, end: 900 }],
++  ])
++    assert.throws(() => validateEvents(rows, report));
++});
++async function harness(
++  t,
++  { auth = true, authority = "TENANT_ADMIN", block = false } = {},
++) {
++  let journal = { schemaVersion: 1, revision: 0, periods: [period()] };
++  let posts = 0;
++  let release;
++  const gate = new Promise((r) => (release = r));
++  const ax = {
++    get: async (url) => {
++      if (url.includes("availabilityDailyReport"))
++        return {
++          data: { availabilityDailyReport: [{ ts: 1999, value: report }] },
++        };
++      if (url.endsWith("/api/auth/user"))
++        return { data: { ...user, authority } };
++      if (url.includes("/api/assets?assetIds="))
++        return { data: [{ type: "MACHINE" }] };
++      return {
++        data: [{ key: "downtimeReview", value: structuredClone(journal) }],
++      };
++    },
++    post: async (url, body) => {
++      posts++;
++      if (block) await gate;
++      journal = structuredClone(body.downtimeReview);
++      return { data: null };
++    },
++  };
++  const app = express();
++  app.use(
++    createDowntimeRouter({
++      express,
++      ax,
++      base: "http://tb",
++      requireValidUser: async (req, res) => {
++        if (!auth) {
++          res.status(401).end();
++          return null;
++        }
++        return { userToken: "test" };
++      },
++    }),
++  );
++  const server = app.listen(0, "127.0.0.1");
++  await new Promise((r) => server.once("listening", r));
++  t.after(() => {
++    release();
++    server.close();
++  });
++  const path = `http://127.0.0.1:${server.address().port}/api/factory/machines/${uuid}/downtime`;
++  const save = (body) =>
++    fetch(path + "/2026-09-30/reason", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify(body),
++    });
++  return { path, save, release, posts: () => posts, journal: () => journal };
++}
++test("Endpoint enforces authentication and tenant administrator role", async (t) => {
++  for (const options of [{ auth: false }, { authority: "CUSTOMER_USER" }]) {
++    const h = await harness(t, options);
++    assert.equal(
++      (await h.save(input)).status,
++      options.auth === false ? 401 : 403,
++    );
++    assert.equal(h.posts(), 0);
++  }
++});
++test("Endpoint preserves history, retries idempotently and rejects conflicting edits", async (t) => {
++  const h = await harness(t);
++  assert.equal((await h.save(input)).status, 200);
++  assert.equal((await h.save(input)).status, 200);
++  assert.equal(h.posts(), 1);
++  assert.equal(
++    (
++      await h.save({
++        ...input,
++        requestId: "00000000-0000-0000-0000-000000000002",
++      })
++    ).status,
++    409,
++  );
++  assert.equal(h.journal().periods[0].history.length, 1);
++});
++test("Concurrent conflicts cannot release another operation lock", async (t) => {
++  const h = await harness(t, { block: true });
++  const first = h.save(input);
++  while (h.posts() === 0) await new Promise((r) => setTimeout(r, 5));
++  assert.equal((await h.save(input)).status, 409);
++  assert.equal((await h.save(input)).status, 409);
++  h.release();
++  assert.equal((await first).status, 200);
++  assert.equal(h.posts(), 1);
++});
+diff --git a/test/factory-notes.test.js b/test/factory-notes.test.js
+new file mode 100644
+index 0000000..f7503c2
+--- /dev/null
++++ b/test/factory-notes.test.js
+@@ -0,0 +1,183 @@
++const test = require("node:test");
++const assert = require("node:assert/strict");
++const { applyNote } = require("../src/factory-notes");
++const user = {
++  id: { id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" },
++  email: "operator@example.test",
++};
++const empty = () => ({
++  schemaVersion: 1,
++  revision: 0,
++  notes: [],
++  requests: [],
++});
++const body = {
++  requestId: "11111111-1111-1111-1111-111111111111",
++  expectedRevision: 0,
++  text: "Check coolant",
++  kind: "HANDOVER",
++  actorId: "spoofed",
++  at: 1,
++};
++test("trusted authorship, idempotent retry, conflict and immutable note content", () => {
++  const initial = empty();
++  const saved = applyNote(initial, body, user, 1000);
++  assert.equal(saved.notes[0].actorId, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
++  assert.equal(saved.notes[0].at, 1000);
++  assert.equal(initial.notes.length, 0);
++  assert.equal(applyNote(saved, body, user), saved);
++  assert.throws(
++    () => applyNote(saved, { ...body, text: "changed" }, user),
++    /Retry differs/,
++  );
++  assert.throws(
++    () =>
++      applyNote(
++        saved,
++        { ...body, requestId: "22222222-2222-2222-2222-222222222222" },
++        user,
++      ),
++    /Notes changed/,
++  );
++});
++test("handover resolution preserves author and text", () => {
++  const saved = applyNote(empty(), body, user, 1000);
++  const resolved = applyNote(
++    saved,
++    {
++      requestId: "22222222-2222-2222-2222-222222222222",
++      expectedRevision: 1,
++      resolveId: body.requestId,
++    },
++    user,
++    2000,
++  );
++  assert.equal(resolved.notes[0].resolvedAt, 2000);
++  assert.equal(resolved.notes[0].text, "Check coolant");
++  assert.equal(saved.notes[0].resolvedAt, undefined);
++});
++const express = require("express");
++const { createNotesRouter } = require("../src/factory-notes");
++async function harness(
++  t,
++  {
++    auth = true,
++    authority = "TENANT_ADMIN",
++    type = "MACHINE",
++    mismatch = false,
++  } = {},
++) {
++  let journal = empty(),
++    writes = 0;
++  const headers = [];
++  const ax = {
++    get: async (url, options) => {
++      headers.push(options.headers["X-Authorization"]);
++      if (url.endsWith("/api/auth/user"))
++        return { data: { ...user, authority } };
++      if (url.includes("/api/assets?")) return { data: [{ type }] };
++      return {
++        data: [{ key: "machineNotes", value: structuredClone(journal) }],
++      };
++    },
++    post: async (url, body, options) => {
++      headers.push(options.headers["X-Authorization"]);
++      writes++;
++      if (!mismatch) journal = structuredClone(body.machineNotes);
++      return { data: null };
++    },
++  };
++  const app = express();
++  app.use(
++    createNotesRouter({
++      express,
++      ax,
++      base: "http://tb",
++      requireValidUser: async (req, res) => {
++        if (!auth) {
++          res.status(401).end();
++          return null;
++        }
++        return { userToken: "caller-token" };
++      },
++    }),
++  );
++  const server = app.listen(0, "127.0.0.1");
++  await new Promise((r) => server.once("listening", r));
++  t.after(() => server.close());
++  const path = `http://127.0.0.1:${server.address().port}/api/factory/machines/${body.requestId}/notes`;
++  return {
++    path,
++    writes: () => writes,
++    headers,
++    save: (data) =>
++      fetch(path, {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify(data),
++      }),
++  };
++}
++test("Notes routes enforce caller authority and machine type without service-token fallback", async (t) => {
++  for (const options of [
++    { auth: false },
++    { authority: "CUSTOMER_USER" },
++    { type: "OTHER" },
++  ]) {
++    const h = await harness(t, options);
++    const result = await h.save(body);
++    assert.equal(
++      result.status,
++      options.auth === false ? 401 : options.type ? 404 : 403,
++    );
++    assert.equal(h.writes(), 0);
++    assert.ok(h.headers.every((v) => v === "Bearer caller-token"));
++  }
++  const read = await harness(t, { authority: "CUSTOMER_USER" });
++  const result = await fetch(read.path);
++  assert.equal(result.status, 200);
++  assert.equal((await result.json()).canWrite, false);
++});
++test("Notes HTTP saves are verified, retry safely, and reject concurrent revision changes", async (t) => {
++  const h = await harness(t);
++  let result = await h.save(body);
++  assert.equal(result.status, 200);
++  assert.equal((await result.json()).notes[0].actorId, user.id.id);
++  assert.equal((await h.save(body)).status, 200);
++  assert.equal(h.writes(), 1);
++  assert.equal(
++    (
++      await h.save({
++        ...body,
++        requestId: "22222222-2222-2222-2222-222222222222",
++      })
++    ).status,
++    409,
++  );
++  assert.equal(h.writes(), 1);
++  const bad = await harness(t, { mismatch: true });
++  assert.equal((await bad.save(body)).status, 409);
++});
++test("Notes reject malformed journals and storage exhaustion instead of deleting history", () => {
++  assert.throws(() =>
++    applyNote({ ...empty(), notes: [{ id: "invalid" }] }, body, user),
++  );
++  const full = {
++    ...empty(),
++    requests: Array.from({ length: 400 }, (_, i) => ({ id: String(i) })),
++  };
++  assert.throws(() => applyNote(full, body, user), /storage is full/);
++});
++test("Generic attribute writes cannot replace audit journals, even in mixed payloads", () => {
++  const { containsFactoryJournal } = require("../src/factory-attribute-policy");
++  for (const value of [
++    { machineNotes: {} },
++    { downtimeReview: {} },
++    { identity: {}, machineNotes: null },
++  ])
++    assert.equal(containsFactoryJournal(value), true);
++  assert.equal(
++    containsFactoryJournal({ identity: {}, presentation: {} }),
++    false,
++  );
++});
+diff --git a/test/protected-downtime-attribute.test.js b/test/protected-downtime-attribute.test.js
+new file mode 100644
+index 0000000..cfa8d2b
+--- /dev/null
++++ b/test/protected-downtime-attribute.test.js
+@@ -0,0 +1,4 @@
++const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
++function guard(parserError){const source=fs.readFileSync(require.resolve('../app.js'),'utf8');const start=source.indexOf('// Keep audited downtime');const end=source.indexOf('const UUID_RX =',start);let handler;vm.runInNewContext(source.slice(start,end),{containsFactoryJournal:require('../src/factory-attribute-policy').containsFactoryJournal,app:{use:(_path,fn)=>handler=fn},express:{json:()=> (_req,_res,next)=>next(parserError)},config:{PROXY_MAX_BODY_BYTES:1024}});return handler;}
++test('Reserved journal is blocked through generic attribute writes, including mixed payloads',()=>{for(const body of [{downtimeReview:{}},{identity:{},downtimeReview:{}},{machineNotes:{}},{identity:{},machineNotes:{}}]){let status,next=false;guard()({method:'POST',path:'/ASSET/id/SERVER_SCOPE',body},{status:s=>(status=s,{json:()=>{}})},()=>next=true);assert.equal(status,403);assert.equal(next,false);}});
++test('Other model attributes pass and malformed JSON never bypasses the guard',()=>{let count=0;guard()({method:'POST',path:'/ASSET/id/SERVER_SCOPE',body:{identity:{}}},{},()=>count++);assert.equal(count,1);const error=new Error('Malformed JSON');guard(error)({method:'POST',path:'/ASSET/id/SERVER_SCOPE'},{},e=>assert.equal(e,error));});

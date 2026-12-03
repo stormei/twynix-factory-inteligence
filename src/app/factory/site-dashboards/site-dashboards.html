@@ -1,0 +1,210 @@
+@if (draft(); as editing) {
+  <factory-engineering-editor-header
+    context="Edit dashboard"
+    [owner]="site()?.name || 'Site'"
+    [title]="editing.name"
+    [editableTitle]="true"
+    [busy]="saving()"
+    [dirty]="hasUnsavedChanges()"
+    (titleChange)="rename($event)"
+    (closed)="cancel()"
+  />
+} @else {
+  <header class="page-heading">
+    <div class="dashboard-heading">
+      <a
+        mat-icon-button
+        routerLink="/dashboards"
+        aria-label="Back to dashboards"
+        title="Dashboard library"
+        ><i class="fa-solid fa-arrow-left" aria-hidden="true"></i
+      ></a>
+      <h1>{{ draft()?.name || selected()?.name || 'Dashboard' }}</h1>
+    </div>
+    @if (site()) {
+      <div class="heading-actions">
+        @if (!access.viewerMode() && !draft()) {
+          <span class="site-owner" [title]="site()!.name"
+            >{{ site()!.name }} · {{ scopeLabel() }}</span
+          >
+        }
+        @if (!locations.hierarchy().assets.length) {
+          <label class="site-selector"
+            ><span class="sr-only">Site</span
+            ><select
+              class="twx-input"
+              aria-label="Site"
+              [value]="siteId()"
+              [disabled]="saving()"
+              (change)="navigate($any($event.target).value)"
+            >
+              @for (s of sites(); track s.id) {
+                <option [value]="s.id">{{ s.name }}</option>
+              }
+            </select></label
+          >
+        }
+      </div>
+    }
+  </header>
+}
+@if (busy()) {
+  <section class="empty" role="status">Loading site dashboards…</section>
+} @else if (error() && !loaded()) {
+  <section class="empty" role="alert">
+    <strong>{{ error() }}</strong
+    ><button mat-button (click)="load()">Retry</button>
+  </section>
+} @else if (!sites().length) {
+  <section class="empty">
+    <i class="fa-solid fa-building" aria-hidden="true"></i>
+    <h2>Set up a site first</h2>
+    <p>Site dashboards need a configured site.</p>
+    @if (access.canConfigure() && access.canCreateAssets()) {
+      <button mat-flat-button (click)="createSite()">Create site</button>
+    } @else {
+      <p>Ask your administrator to configure a site and grant access.</p>
+    }
+    <a mat-button routerLink="/machines">View assets</a>
+  </section>
+} @else if (loaded()) {
+  @if (!draft()) {
+    <div class="dashboard-navigation">
+      <factory-operations-view-selector
+        [quickSwitch]="access.viewerMode()"
+        [views]="operationViews()"
+        [value]="selectedId()"
+        [disabled]="saving()"
+        (selected)="navigate(siteId(), $event)"
+        (browse)="browseViews()"
+      />
+      @if (editable()) {
+        <div class="heading-actions">
+          @if (selectedId() !== '__automatic') {
+            <button mat-stroked-button (click)="edit()" [disabled]="saving()">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit dashboard
+            </button>
+          }
+          <button mat-icon-button [matMenuTriggerFor]="viewActions" aria-label="Dashboard actions">
+            <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+          </button>
+          <mat-menu #viewActions="matMenu">
+            <a mat-menu-item routerLink="/dashboards">All dashboards</a>
+            @if (selectedId() !== loaded()!.value.defaultDashboardId) {
+              <button mat-menu-item (click)="makeDefault()" [disabled]="saving()">
+                Set as default
+              </button>
+            }
+            @if (selectedId() !== '__automatic') {
+              <button mat-menu-item (click)="removeDashboard()" [disabled]="saving()">
+                Delete dashboard
+              </button>
+            }
+          </mat-menu>
+        </div>
+      }
+    </div>
+    @if (!emptyScope()) {
+      <div class="live-status" role="status">
+        {{
+          live.connection() === 'not-required'
+            ? 'No telemetry selected'
+            : live.connection() === 'connected'
+              ? 'Live'
+              : live.connection() === 'unavailable'
+                ? 'Live data unavailable'
+                : live.connection() === 'reconnecting'
+                  ? 'Reconnecting…'
+                  : 'Connecting…'
+        }}
+        · {{ assets().length }} assets
+        @if (live.inventoryLoading()) {
+          · Loading assets…
+        }
+        @if (!assets().length) {
+          · No assets in this dashboard scope
+          @if (access.canConfigure()) {
+            <a routerLink="/organization">Assign assets</a>
+          }
+        }
+      </div>
+    }
+  } @else {
+    <factory-site-dashboard-editor-toolbar
+      [paletteOpen]="paletteOpen()"
+      [isDefault]="draftDefault()"
+      [scopeLabel]="scopeLabel()"
+      [dirty]="hasUnsavedChanges()"
+      [saving]="saving()"
+      [name]="draft()!.name"
+      (paletteToggled)="paletteOpen.set(!paletteOpen())"
+      (defaultChanged)="draftDefault.set($event)"
+      (scopeRequested)="changeScope()"
+      (saveRequested)="save()"
+    />
+  }
+  @if (error()) {
+    <p class="error" role="alert">
+      {{ error() }}
+      @if (!saving()) {
+        <button mat-button (click)="cancel()">Reload dashboard</button>
+      }
+    </p>
+  }
+  <div
+    class="dashboard-workspace"
+    [class.editing]="!!draft()"
+    [class.with-palette]="draft() && paletteOpen()"
+  >
+    @if (draft() && paletteOpen()) {
+      <factory-site-dashboard-widget-library
+        [saving]="saving()"
+        (closed)="paletteOpen.set(false)"
+        (addRequested)="editor.add($event)"
+      />
+    }
+    @if (emptyScope()) {
+      <factory-dashboard-scope-empty
+        [location]="site()?.name || 'This site'"
+        [editable]="editable() && selectedId() !== '__automatic'"
+        [manageLocations]="access.canConfigure()"
+        (editRequested)="edit()"
+      />
+    } @else {
+      <factory-site-dashboard-canvas
+        [widgets]="widgets()"
+        [editing]="!!draft()"
+        [saving]="saving()"
+        [selectedWidgetId]="settings()?.id ?? null"
+        [models]="live.models()"
+        [sourceErrors]="live.sourceErrors()"
+        [readings]="live.readings()"
+        [rows]="visibleRows()"
+        [now]="live.now()"
+        (moveRequested)="editor.move($event.event, $event.widget)"
+        (configureRequested)="openProperties($event)"
+        (removeRequested)="editor.removeWidget($event)"
+        (dropRequested)="editor.add($event.type, $event.layout)"
+        (layoutChanged)="editor.gridChanged()"
+      />
+    }
+    @if (draft() && settings(); as w) {
+      <factory-site-dashboard-widget-properties
+        [widget]="w"
+        [assets]="assets()"
+        [asset]="live.models().get(w.assetId ?? '') ?? null"
+        [signals]="signals()"
+        [cameras]="cameras()"
+        [sourceError]="sourceError(w)"
+        [canConfigure]="access.canConfigure()"
+        [saving]="saving()"
+        (patched)="editor.patch($event)"
+        (assetSelected)="chooseAsset($event)"
+        (measurementSelected)="chooseMeasurement($event)"
+        (cameraSelected)="chooseCamera($event)"
+        (boundChanged)="editor.setBound($event.key, $event.value)"
+        (closed)="closeSettings()"
+      />
+    }
+  </div>
+}

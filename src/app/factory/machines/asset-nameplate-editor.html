@@ -1,0 +1,55 @@
+<section class="nameplate-editor">
+  <header>
+    <div>
+      <h2>Digital nameplate</h2>
+      <span class="muted">IDTA nameplate fields</span>
+    </div>
+  </header>
+  @if (!assetId()) {
+    <p>Save the asset details first to configure its nameplate.</p>
+  } @else {
+    <div class="nameplate-layout">
+      <factory-asset-nameplate-form
+        [form]="form"
+        [identity]="identity()"
+        [saving]="saving()"
+        (detailsRequested)="detailsRequested.emit()"
+        (exportRequested)="exportDraft()"
+      />
+      <aside aria-label="QR label preview">
+        <factory-asset-nameplate-qr
+          [identity]="identity()"
+          [assetId]="assetId()"
+          [assetName]="assetName()"
+          [productUri]="draft().productUri"
+          [yearOfConstruction]="draft().yearOfConstruction"
+        />
+      </aside>
+    </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <footer>
+      <span>{{
+        hasUnsavedChanges() ? 'Unsaved changes' : identity().nameplate ? 'Saved' : 'Not configured'
+      }}</span>
+      <div>
+        <button
+          mat-button
+          type="button"
+          (click)="discard()"
+          [disabled]="saving() || !hasUnsavedChanges()"
+        >
+          Discard</button
+        ><button
+          mat-flat-button
+          type="button"
+          (click)="submit()"
+          [disabled]="saving() || !hasUnsavedChanges()"
+        >
+          {{ saving() ? 'Saving…' : 'Save nameplate' }}
+        </button>
+      </div>
+    </footer>
+  }
+</section>

@@ -1,0 +1,71 @@
+<div class="section-heading">
+  <h2>Cameras</h2>
+  <button mat-button type="button" (click)="configure.emit(undefined)" [disabled]="saving()">
+    + Add camera
+  </button>
+</div>
+@if (selectedCamera(); as camera) {
+  <div class="camera-workspace">
+    <div class="camera-configuration">
+      <h3>{{ camera.name }}</h3>
+      <dl>
+        <dt>Refresh</dt>
+        <dd>
+          {{ camera.refreshIntervalMs ? camera.refreshIntervalMs / 1000 + ' seconds' : 'Manual' }}
+        </dd>
+        <dt>Image fit</dt>
+        <dd>{{ camera.fit === 'contain' ? 'Full image' : 'Fill frame' }}</dd>
+      </dl>
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="configure.emit(camera)"
+        [disabled]="saving()"
+      >
+        Configure camera
+      </button>
+      <details>
+        <summary>Source details</summary>
+        <code>{{ camera.cameraAssetId }}</code>
+      </details>
+      <button
+        mat-button
+        type="button"
+        (click)="remove.emit(camera.id)"
+        [disabled]="saving() || usedCameraIds().has(camera.id)"
+      >
+        Remove camera
+      </button>
+      @if (usedCameraIds().has(camera.id)) {
+        <small>Used by a dashboard</small>
+      }
+    </div>
+    @if (active()) {
+      <factory-camera-viewer
+        [cameraId]="camera.cameraAssetId"
+        [title]="camera.name"
+        [fit]="camera.fit"
+        [refreshIntervalMs]="camera.refreshIntervalMs"
+      />
+    }
+  </div>
+} @else if (cameras().length) {
+  @for (camera of cameras(); track camera.id) {
+    <button mat-button type="button" (click)="selected.emit(camera)">
+      {{ camera.name }}
+    </button>
+  }
+} @else {
+  <p>No cameras registered.</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+<div class="camera-save-actions">
+  <span>{{ dirty() ? 'Unsaved changes' : 'Saved' }}</span
+  ><button mat-button type="button" (click)="discard.emit()" [disabled]="saving() || !dirty()">
+    Discard</button
+  ><button mat-flat-button type="button" (click)="save.emit()" [disabled]="saving() || !dirty()">
+    {{ saving() ? 'Saving…' : 'Save cameras' }}
+  </button>
+</div>

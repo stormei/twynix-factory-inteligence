@@ -1,0 +1,101 @@
+<div class="heading">
+  <div>
+    <h2>PDF report template</h2>
+    <p>Daily availability · A4</p>
+  </div>
+  <button
+    mat-stroked-button
+    type="button"
+    (click)="download()"
+    [disabled]="!preview() || loading()"
+  >
+    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Download sample
+  </button>
+</div>
+<div class="builder">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3>Header</h3>
+    <label class="twx-field"
+      ><span>Report title *</span
+      ><input
+        class="twx-input"
+        formControlName="title"
+        maxlength="80"
+        required
+        [attr.aria-invalid]="
+          form.controls.title.invalid && (form.controls.title.touched || form.controls.title.dirty)
+        "
+        [attr.aria-describedby]="
+          form.controls.title.invalid && (form.controls.title.touched || form.controls.title.dirty)
+            ? 'report-title-error'
+            : null
+        "
+    /></label>
+    @if (
+      form.controls.title.invalid && (form.controls.title.touched || form.controls.title.dirty)
+    ) {
+      <p id="report-title-error" class="error" role="alert">
+        Enter a report title (up to 80 characters).
+      </p>
+    }
+    <label class="twx-field"
+      ><span>Subtitle <small>Optional</small></span
+      ><input class="twx-input" formControlName="subtitle" maxlength="140"
+    /></label>
+    <label class="toggle"><input type="checkbox" formControlName="showLogo" />Use brand logo</label>
+    <h3>Layout</h3>
+    <label class="twx-field"
+      ><span>Page orientation</span
+      ><select class="twx-input" formControlName="orientation">
+        <option value="landscape">Landscape</option>
+        <option value="portrait">Portrait</option>
+      </select></label
+    >
+    <label class="color"
+      ><span>Accent color</span
+      ><input type="color" formControlName="accent" aria-label="Report accent color"
+    /></label>
+    <h3>Sections</h3>
+    <div class="required">
+      <i class="fa-solid fa-lock" aria-hidden="true"></i>Daily results &amp; data coverage
+    </div>
+    <label class="toggle"
+      ><input type="checkbox" formControlName="showStates" />State durations</label
+    >
+    <label class="toggle"
+      ><input type="checkbox" formControlName="showEvidence" />Calculation evidence</label
+    >
+    <h3>Footer</h3>
+    <label class="twx-field"
+      ><span>Footer text</span><input class="twx-input" formControlName="footer" maxlength="160"
+    /></label>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <button mat-button type="button" (click)="defaults()">Use defaults</button>
+      @if (hasUnsavedChanges()) {
+        <button mat-button type="button" (click)="discard()">Discard</button>
+      }
+      <button mat-flat-button type="submit" [disabled]="!hasUnsavedChanges() || form.invalid">
+        Save template
+      </button>
+    </div>
+    <span class="save-status">{{
+      hasUnsavedChanges() ? 'Unsaved changes' : 'Saved in this browser'
+    }}</span>
+  </form>
+  <section class="preview">
+    <header><strong>PDF preview</strong><span>Sample data</span></header>
+    @if (loading()) {
+      <p class="preview-status" role="status">Updating preview…</p>
+    }
+    @if (preview(); as url) {
+      <factory-pdf-preview [blob]="url" />
+    } @else {
+      <div class="empty">
+        {{ error() || form.invalid ? 'Check the template settings.' : 'Preparing preview…' }}
+      </div>
+    }
+  </section>
+</div>

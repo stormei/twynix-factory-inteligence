@@ -1,0 +1,28 @@
+.palette {
+  border-right: 1px solid var(--tx-border-muted);
+  background: var(--tx-surface-1);
+  padding: 8px;
+  min-width: 0;
+}
+.palette header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.palette-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px;
+  border-bottom: 1px solid var(--tx-border-muted);
+  font-size: 13px;
+  cursor: grab;
+}
+@media (max-width: 560px) {
+  .palette {
+    max-height: 220px;
+    overflow: auto;
+    border-right: 0;
+  }
+}

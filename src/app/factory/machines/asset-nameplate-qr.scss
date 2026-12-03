@@ -1,0 +1,42 @@
+@use './nameplate-field';
+:host > .field {
+  margin-top: 20px;
+}
+.label-preview {
+  margin-top: 20px;
+  padding: 20px;
+  background: white;
+  color: #172537;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+.label-preview strong,
+.label-preview span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.label-preview span {
+  font-size: 12px;
+}
+.label-preview factory-qr-code-image {
+  margin-top: 8px;
+}
+.payload {
+  display: block;
+  font-size: 11px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  color: var(--tx-text-muted);
+}
+.download-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+}

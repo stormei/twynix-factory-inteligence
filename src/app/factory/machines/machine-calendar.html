@@ -1,0 +1,145 @@
+<section class="calendar-workspace" aria-label="Production calendar">
+  <header class="calendar-heading">
+    <div>
+      <h2>Production calendar</h2>
+      @if (selected(); as revision) {
+        <span class="metadata"
+          >{{ revision.timezone }} · Effective {{ revision.effectiveFrom }}</span
+        >
+      }
+    </div>
+    @if (machineId()) {
+      @if (!draft()) {
+        <div class="heading-actions">
+          @if (calendar()) {
+            <button mat-button type="button" [disabled]="saving()" (click)="addHoliday()">
+              <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i> Holiday / shutdown
+            </button>
+          }
+          @if (hasSchedule()) {
+            <button
+              mat-button
+              class="remove-calendar"
+              type="button"
+              [disabled]="saving()"
+              (click)="removeCalendar()"
+            >
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Remove calendar
+            </button>
+          }
+          <button mat-flat-button type="button" [disabled]="saving()" (click)="newRevision()">
+            Add period
+          </button>
+        </div>
+      }
+    }
+  </header>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (!machineId()) {
+    <div class="empty">Save the asset details before adding a calendar.</div>
+  } @else if (selected(); as revision) {
+    @if (view() !== 'week' && !draft() && !revisionHasSchedule()) {
+      <p class="schedule-status">
+        No production scheduled from {{ revision.effectiveFrom }}. Choose another saved schedule to
+        view earlier periods.
+      </p>
+    }
+    <div class="calendar-toolbar">
+      <div class="view-switch" role="group" aria-label="Calendar view">
+        <button
+          mat-button
+          type="button"
+          [attr.aria-pressed]="view() === 'week'"
+          (click)="view.set('week')"
+        >
+          Calendar
+        </button>
+        <button
+          mat-button
+          type="button"
+          [attr.aria-pressed]="view() === 'shifts'"
+          (click)="view.set('shifts')"
+        >
+          Weekly patterns
+        </button>
+        <button
+          mat-button
+          type="button"
+          [attr.aria-pressed]="view() === 'exceptions'"
+          (click)="view.set('exceptions')"
+        >
+          Date overrides
+        </button>
+      </div>
+      @if (view() !== 'week' && !draft() && calendar(); as calendar) {
+        <label class="revision-select"
+          ><span>Schedule</span
+          ><select
+            class="twx-input"
+            [ngModel]="selectedRevision()"
+            (ngModelChange)="selectedRevision.set($event); goToWeek(selected()?.effectiveFrom!)"
+            [ngModelOptions]="{ standalone: true }"
+          >
+            @for (item of calendar.revisions; track item.id) {
+              <option [value]="item.id">{{ scheduleLabel(item) }}</option>
+            }
+          </select></label
+        >
+      }
+      @if (draft()) {
+        <span class="draft-label">Unsaved revision</span>
+      }
+    </div>
+    @if (view() === 'week') {
+      @if (draft() && !holidayDraft()) {
+        <div class="calendar-add-actions">
+          <button mat-button type="button" [disabled]="saving()" (click)="editShift()">
+            Add shift</button
+          ><button mat-button type="button" [disabled]="saving()" (click)="editException()">
+            Add exception
+          </button>
+        </div>
+      }
+      <factory-machine-calendar-grid
+        [calendar]="schedulePreview()"
+        [revision]="revision"
+        [draft]="draft()"
+        [holiday]="!!holidayDraft()"
+        [week]="week()"
+        [saving]="saving()"
+        (daySelected)="editDay($event)"
+        (timeSelected)="selectTime($event)"
+        (eventSelected)="clickEvent($event)"
+        (eventMoved)="changeEvent($event, true)"
+        (eventResized)="changeEvent($event, false)"
+      />
+    } @else {
+      <factory-machine-calendar-entries
+        [revision]="revision"
+        [kind]="view() === 'shifts' ? 'shifts' : 'exceptions'"
+        [editable]="!!draft() && !holidayDraft()"
+        [saving]="saving()"
+        (shiftAdded)="editShift()"
+        (shiftEdited)="editShift($event)"
+        (shiftRemoved)="removeShift($event)"
+        (exceptionAdded)="editException()"
+        (exceptionEdited)="editException($event)"
+        (exceptionRemoved)="removeException($event)"
+      />
+    }
+
+    @if (draft()) {
+      <footer>
+        <span>Effective {{ draft()!.effectiveFrom }}</span
+        ><button mat-button type="button" [disabled]="saving()" (click)="discard()">Discard</button
+        ><button mat-flat-button type="button" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Saving…' : 'Save calendar' }}
+        </button>
+      </footer>
+    }
+  } @else {
+    <div class="empty">No production calendar configured.</div>
+  }
+</section>

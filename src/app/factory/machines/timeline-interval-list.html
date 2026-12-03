@@ -1,0 +1,74 @@
+<details class="state-intervals">
+  <summary>
+    State intervals <span>{{ intervals().length }}</span>
+  </summary>
+  <div class="interval-controls">
+    <label
+      >State<select
+        class="twx-select"
+        [ngModel]="intervalFilter()"
+        (ngModelChange)="filterChanged.emit($event)"
+      >
+        <option value="ALL">All states</option>
+        @for (state of states; track state) {
+          <option [value]="state">{{ state }}</option>
+        }
+        <option value="UNKNOWN">No data</option>
+      </select></label
+    >
+    <label
+      >Sort<select
+        class="twx-select"
+        [ngModel]="intervalOrder()"
+        (ngModelChange)="orderChanged.emit($event)"
+      >
+        <option value="recent">Most recent</option>
+        <option value="longest">Longest interval</option>
+      </select></label
+    >
+    <span>Recorded intervals · Not scheduled downtime</span>
+  </div>
+  <div class="interval-list">
+    @for (interval of filteredIntervals().slice(0, intervalLimit()); track interval.start) {
+      <button
+        type="button"
+        class="interval-row"
+        (click)="focused.emit(interval)"
+        [attr.aria-pressed]="selectedInterval()?.start === interval.start"
+        [attr.aria-label]="
+          'Inspect ' +
+          (interval.state || 'No data') +
+          ' interval at ' +
+          formatIntervalTime(interval.start)
+        "
+      >
+        <i
+          class="interval-color"
+          [style.background]="
+            interval.state
+              ? 'var(--tx-floor-' + interval.state.toLowerCase() + '-header)'
+              : 'var(--tx-surface-3)'
+          "
+          aria-hidden="true"
+        ></i>
+        <strong>{{ interval.state || 'No data' }}</strong>
+        <time>{{ formatIntervalTime(interval.start) }}</time
+        ><span class="interval-end">– {{ formatIntervalTime(interval.end) }}</span>
+        <span class="interval-duration">{{ intervalDuration(interval) }}</span
+        ><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
+      </button>
+    } @empty {
+      <p class="notice">No matching intervals in the loaded history</p>
+    }
+  </div>
+  @if (filteredIntervals().length > intervalLimit()) {
+    <div class="interval-footer">
+      <span>Showing {{ intervalLimit() }} / {{ filteredIntervals().length }}</span>
+      @if (intervalLimit() < 200) {
+        <button type="button" (click)="moreRequested.emit()">Show more</button>
+      } @else {
+        <span>Choose a shorter range for more detail</span>
+      }
+    </div>
+  }
+</details>

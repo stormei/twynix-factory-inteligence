@@ -1,0 +1,27 @@
+<section class="note-compose" id="asset-note-composer" [hidden]="!open()">
+  <label class="twx-field"
+    >Type<select class="twx-select" [(ngModel)]="kind" [disabled]="busy()">
+      <option value="NOTE">Note</option>
+      <option value="HANDOVER">Shift handover</option>
+    </select></label
+  >
+  <label class="twx-field"
+    >Message<textarea
+      class="twx-input"
+      [(ngModel)]="text"
+      maxlength="2000"
+      aria-describedby="asset-note-count"
+      rows="3"
+      [disabled]="busy()"
+    ></textarea>
+    <small id="asset-note-count">{{ text().length }} / 2,000</small>
+  </label>
+  <button
+    mat-flat-button
+    type="button"
+    (click)="saveRequested.emit()"
+    [disabled]="busy() || !text().trim()"
+  >
+    {{ busy() ? 'Saving…' : kind() === 'HANDOVER' ? 'Add handover' : 'Add note' }}
+  </button>
+</section>

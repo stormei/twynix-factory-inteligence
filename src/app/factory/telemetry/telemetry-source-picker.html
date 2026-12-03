@@ -1,0 +1,276 @@
+@if (mode === 'picker') {
+  <div class="picker-control">
+    @if (selectedSourceId && selectedTelemetryKey) {
+      <div class="selected-binding" aria-label="Selected telemetry">
+        <i class="fa-solid fa-wave-square" aria-hidden="true"></i>
+        <span
+          ><strong>{{
+            selectedSource()?.label || selectedSource()?.name || 'Configured source'
+          }}</strong
+          ><small>{{ selectedSource()?.entityType || 'ThingsBoard' }}</small></span
+        >
+        <code>{{ selectedTelemetryKey }}</code>
+      </div>
+    }
+    <button
+      type="button"
+      class="picker-trigger"
+      [disabled]="disabled"
+      (click)="openPicker()"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="dialogOpen()"
+    >
+      <i
+        class="fa-solid"
+        [class.fa-plus]="!selectedTelemetryKey"
+        [class.fa-pen]="!!selectedTelemetryKey"
+        aria-hidden="true"
+      ></i>
+      {{ selectedTelemetryKey ? 'Change signal' : 'Choose telemetry signal' }}
+    </button>
+  </div>
+  @if (dialogOpen()) {
+    <div
+      class="picker-overlay"
+      role="presentation"
+      (click)="closePicker()"
+      (keydown.escape)="closePicker()"
+      tabindex="-1"
+    >
+      <section
+        class="picker-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="telemetry-picker-title"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
+        (click)="$event.stopPropagation()"
+      >
+        <header class="picker-dialog__header">
+          <div>
+            <small>Signal source</small>
+            <h2 id="telemetry-picker-title">Choose telemetry</h2>
+          </div>
+          <button type="button" class="dialog-close" aria-label="Close" (click)="closePicker()">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </header>
+        <ng-container [ngTemplateOutlet]="browserContent" />
+        <footer class="picker-dialog__footer">
+          @if (selectedSource() && selectedKey()) {
+            <div class="selection-summary">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+              <span
+                ><strong
+                  >{{ selectedSource()?.label || selectedSource()?.name }}<b>/</b
+                  >{{ selectedKey() }}</strong
+                ><small>{{ selectedSource()?.entityType }} source</small></span
+              >
+            </div>
+          } @else {
+            <div class="selection-summary selection-summary--empty">Select a source and key</div>
+          }
+          <div class="picker-dialog__actions">
+            <button type="button" class="picker-cancel" (click)="closePicker()">Cancel</button>
+            <button
+              type="button"
+              class="picker-confirm"
+              [disabled]="!selectedSource() || !selectedKey() || loadingKeys() || loadingValue()"
+              (click)="confirmSelection()"
+            >
+              Use telemetry
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  }
+} @else {
+  <ng-container [ngTemplateOutlet]="browserContent" />
+}
+
+<ng-template #browserContent>
+  <section
+    class="browser"
+    [class.browser--dialog]="mode === 'picker'"
+    aria-label="Browse ThingsBoard telemetry"
+  >
+    <aside class="sources" aria-label="Telemetry sources">
+      <div class="pane-heading">
+        <strong>Sources</strong>
+        <span>{{ filteredSources().length }} / {{ sources().length }}</span>
+        <button
+          class="refresh-value"
+          type="button"
+          (click)="loadSources()"
+          [disabled]="loadingSources()"
+          aria-label="Refresh sources"
+          title="Refresh sources"
+        >
+          <i class="fa-solid fa-rotate" [class.fa-spin]="loadingSources()" aria-hidden="true"></i>
+        </button>
+      </div>
+      <label class="search-box">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Search sources"
+          aria-label="Search telemetry sources"
+          [value]="sourceSearch()"
+          (input)="updateSourceSearch($event)"
+          (keydown.escape)="clearSearchOnEscape($event, 'source')"
+        />
+      </label>
+      <div class="source-list">
+        @for (source of filteredSources(); track source.entityType + source.id) {
+          <button
+            class="source-row"
+            type="button"
+            [attr.aria-pressed]="
+              selectedSource()?.id === source.id &&
+              selectedSource()?.entityType === source.entityType
+            "
+            [class.source-row--selected]="
+              selectedSource()?.id === source.id &&
+              selectedSource()?.entityType === source.entityType
+            "
+            (click)="selectSource(source)"
+          >
+            <i
+              class="fa-solid source-icon"
+              [class.fa-cube]="source.entityType === 'ASSET'"
+              [class.fa-microchip]="source.entityType === 'DEVICE'"
+              aria-hidden="true"
+            ></i>
+            <span class="source-identity">
+              <strong>{{ source.label || source.name }}</strong>
+              @if (source.label && source.label !== source.name) {
+                <small>{{ source.name }}</small>
+              }
+            </span>
+            <i class="fa-solid fa-check source-check" aria-hidden="true"></i>
+          </button>
+        }
+        @if (loadingSources()) {
+          <div class="list-state" role="status">Loading sources…</div>
+        }
+        @if (
+          !loadingSources() &&
+          !filteredSources().length &&
+          (!sourceErrors().length || sources().length)
+        ) {
+          <div class="list-state">
+            {{ sourceSearch().trim() ? 'No matching sources' : 'No accessible sources' }}
+            @if (sourceSearch().trim()) {
+              <button type="button" class="retry-button" (click)="sourceSearch.set('')">
+                Clear search
+              </button>
+            }
+          </div>
+        }
+        @if (!loadingSources() && !sources().length && sourceErrors().length) {
+          <div class="list-state list-state--error">
+            {{ sourceErrors().join(' · ') }}
+            <button type="button" class="retry-button" (click)="loadSources()">Retry</button>
+          </div>
+        }
+      </div>
+      @if (sourceErrors().length && sources().length) {
+        <div class="partial-error" role="status" title="{{ sourceErrors().join(' · ') }}">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Some sources could not
+          be loaded
+        </div>
+      }
+    </aside>
+
+    <section class="keys-panel" aria-label="Telemetry keys">
+      @if (selectedSource(); as source) {
+        <div class="pane-heading pane-heading--keys">
+          <div>
+            <strong>{{ source.label || source.name }}</strong
+            ><small>{{ source.entityType }} · {{ keys().length }} keys</small>
+          </div>
+          @if (selectedKey()) {
+            <button
+              class="refresh-value"
+              type="button"
+              (click)="loadSelectedValue()"
+              [disabled]="loadingValue()"
+              aria-label="Refresh selected value"
+              title="Refresh selected value"
+            >
+              <i class="fa-solid fa-rotate" [class.fa-spin]="loadingValue()" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <label class="search-box key-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input
+            type="search"
+            placeholder="Search telemetry keys"
+            aria-label="Search telemetry keys"
+            [value]="keySearch()"
+            (input)="updateKeySearch($event)"
+            (keydown.escape)="clearSearchOnEscape($event, 'key')"
+          />
+        </label>
+        <div class="key-list" aria-label="Available telemetry keys">
+          @for (key of filteredKeys(); track key) {
+            <button
+              class="key-row"
+              type="button"
+              [attr.aria-pressed]="selectedKey() === key"
+              [class.key-row--selected]="selectedKey() === key"
+              (click)="selectKey(key)"
+            >
+              <code>{{ key }}</code>
+              @if (selectedKey() === key) {
+                <i class="fa-solid fa-check key-check" aria-hidden="true"></i>
+              }
+            </button>
+          }
+          @if (loadingKeys()) {
+            <div class="list-state" role="status">Loading keys…</div>
+          }
+          @if (!loadingKeys() && keyError()) {
+            <div class="list-state list-state--error">
+              {{ keyError() }}
+              <button type="button" class="retry-button" (click)="retryKeys()">Retry keys</button>
+            </div>
+          }
+          @if (!loadingKeys() && !keyError() && !filteredKeys().length) {
+            <div class="list-state">
+              {{ keySearch() ? 'No keys match this search.' : 'No telemetry keys found.' }}
+              @if (keySearch()) {
+                <button type="button" class="retry-button" (click)="keySearch.set('')">
+                  Clear search
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (selectedKey()) {
+          <div class="value-preview" aria-live="polite">
+            <div class="value-heading">
+              <span>Latest value</span><code>{{ selectedKey() }}</code>
+            </div>
+            @if (loadingValue()) {
+              <span class="value-text value-text--muted">Loading…</span>
+            } @else if (valueError()) {
+              <span class="value-text value-text--error">{{ valueError() }}</span>
+            } @else if (selectedValue(); as point) {
+              <strong class="value-text">{{ point.value }}</strong>
+              <small>Source timestamp · {{ point.timestamp | date: 'medium' }}</small>
+            } @else {
+              <span class="value-text value-text--muted">No value reported</span>
+            }
+          </div>
+        }
+      } @else {
+        <div class="empty-selection">
+          <i class="fa-solid fa-wave-square" aria-hidden="true"></i><span>Select a source</span>
+        </div>
+      }
+    </section>
+  </section>
+</ng-template>

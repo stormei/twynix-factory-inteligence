@@ -1,0 +1,75 @@
+@if (loading()) {
+  <div class="builder-loading" aria-live="polite">Loading dashboard…</div>
+} @else if (error() && !machine()) {
+  <section class="builder-error" role="alert">
+    <span>{{ error() }}</span
+    ><button mat-button type="button" (click)="cancel()">Back to dashboards</button>
+  </section>
+} @else if (machine(); as currentMachine) {
+  <factory-engineering-editor-header
+    context="Edit dashboard"
+    [owner]="currentMachine.label || currentMachine.name"
+    [title]="dashboardName()"
+    [editableTitle]="true"
+    [busy]="saving()"
+    [dirty]="hasUnsavedChanges()"
+    [openHref]="'/dashboards/assets/' + currentMachine.id + '/' + dashboardId()"
+    (titleChange)="rename($event)"
+    (closed)="cancel()"
+  />
+
+  <factory-dashboard-editor-toolbar
+    [paletteCollapsed]="paletteCollapsed()"
+    [canUndo]="canUndo()"
+    [canRedo]="canRedo()"
+    [dirty]="hasUnsavedChanges()"
+    [saving]="saving()"
+    [name]="dashboardName()"
+    (togglePalette)="paletteCollapsed.set(!paletteCollapsed())"
+    (undo)="restoreHistory('undo')"
+    (redo)="restoreHistory('redo')"
+    (saveRequested)="save()"
+  />
+  <div class="builder-layout" [class.builder-layout--palette-collapsed]="paletteCollapsed()">
+    <factory-dashboard-widget-library
+      [options]="palette()"
+      [query]="paletteQuery()"
+      (queryChanged)="paletteQuery.set($event)"
+      [collapsed]="paletteCollapsed()"
+      [saving]="saving()"
+      (toggle)="paletteCollapsed.set(!paletteCollapsed())"
+      (addRequested)="addWidget($event)"
+    />
+    <factory-dashboard-editor-canvas
+      [widgets]="widgets()"
+      [signals]="signals()"
+      [settingsOpen]="settingsOpen()"
+      [selectedId]="selectedId()"
+      [notice]="notice()"
+      [error]="error()"
+      (configureRequested)="openWidgetSettings($event)"
+      (removeRequested)="removeWidget($event)"
+      (moveRequested)="moveWithKeyboard($event.event, $event.widget)"
+      (dropRequested)="dropWidget($event)"
+      (layoutChanged)="gridChanged()"
+    />
+    @if (settingsOpen()) {
+      @if (selectedWidget(); as widget) {
+        <factory-dashboard-widget-properties
+          [selectedWidget]="widget"
+          [signals]="signals()"
+          [cameras]="cameras()"
+          [saving]="saving()"
+          [paletteCollapsed]="paletteCollapsed()"
+          (patched)="updateWidget($event)"
+          (cameraSelected)="selectCamera($event)"
+          (signalSelected)="chooseSignal($event)"
+          (layoutChanged)="updateLayout($event.key, $event.value)"
+          (targetChanged)="setAvailabilityTarget($event)"
+          (duplicateRequested)="duplicateSelectedWidget()"
+          (closed)="closeWidgetSettings()"
+        />
+      }
+    }
+  </div>
+}

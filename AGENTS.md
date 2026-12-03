@@ -1,0 +1,13 @@
+# Project development instructions
+
+Read `MASTER_PROMPT.md` in full before planning, implementing, or reviewing project changes. It is the project's master implementation prompt and architecture contract for the white-labelable machine-monitoring application, currently branded for Brunvoll. Apply its requirements to all development in this repository. The approved 2026-10-06 focused direction are in `docs/twynix-monitoring-concept.md`.
+
+Read `UX_DESIGN_AUTHORITY.md` in full before designing, implementing, or reviewing UX/UI changes. It is the project’s master UX instruction. Apply it alongside `MASTER_PROMPT.md` and the shared design rules in `docs/product-design.md`; retain the architecture, permissions, and operational constraints defined by the master contract.
+
+Preserve the existing ThingsBoard and TwynIX architecture. Inspect existing code and reuse working infrastructure before introducing implementations. Keep scope focused on machine availability for small machining workshops. TwynIX Studio remains separate; pause new SVG/HMI migration, generic twin-platform expansion and new presentation database work. Use native FACTORY/AREA/MACHINE assets and Contains relations for the approved optional Site → nested Areas → Machines hierarchy. Preserve existing native types, schemas, routes and saved data until a versioned migration is tested. Do not introduce equipment commands/RPC, a parallel twin/runtime model, full OEE, performance or quality calculations. Keep branding configurable and separate from feature behavior.
+
+The current user-selected targets are ThingsBoard 4.4 (exact deployed patch/build unverified) and Apache IoTDB 2.x. Earlier compatibility evidence targets ThingsBoard CE 4.3.1.5. The approved availability exception uses a dedicated Generator/TBEL Rule Chain; state normalization remains in Calculated Fields. Use the existing Angular application in this repository (Angular 22.2) and reuse [stormei/twynix-proxy](https://github.com/stormei/twynix-proxy.git) for backend access. Do not introduce a parallel backend or infer industrial state in Angular.
+
+For backend/proxy work, assess and reuse [stormei/twynix-proxy](https://github.com/stormei/twynix-proxy.git) where possible. Read `docs/twynix-reuse.md` for the inspected revision, reuse points, and remaining integration gaps. Inspect the current repository revision before implementing extensions; source inspection does not establish live-service compatibility.
+
+If a requested change conflicts with the contract, identify the conflict explicitly rather than silently changing the architecture. Follow explicit user revisions and keep the master contract consistent with approved architectural changes.

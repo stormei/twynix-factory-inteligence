@@ -1,0 +1,121 @@
+@use '../../../styles/product-design' as product;
+@use './report-controls' as report;
+header {
+  @include product.page-heading;
+}
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.subheading,
+small {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+small {
+  display: block;
+  margin-top: 5px;
+}
+a {
+  margin-left: auto;
+  color: var(--tx-color-link);
+  font-size: 13px;
+  align-self: center;
+}
+.results {
+  @include product.surface;
+  container-type: inline-size;
+  border-radius: var(--tx-monitor-panel-radius);
+}
+.table-scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 8px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--tx-border-muted);
+}
+th {
+  // Anchor the visually hidden Actions label inside its scrollable table cell.
+  position: relative;
+  color: var(--tx-text-muted);
+  font-size: 12px;
+  background: var(--tx-surface-2);
+  font-weight: 600;
+}
+tr:hover td {
+  background: var(--tx-surface-2);
+}
+tr:last-child td {
+  border: 0;
+}
+.percentage {
+  font-size: 18px;
+}
+.status {
+  color: var(--tx-text-muted);
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.running {
+  background: #16a34a;
+}
+.down {
+  background: #ef4444;
+}
+.empty {
+  text-align: center;
+  padding: 70px 20px;
+  color: var(--tx-text-muted);
+}
+.empty > i {
+  font-size: 30px;
+  margin-bottom: 16px;
+}
+.empty p {
+  font-size: 13px;
+}
+.error {
+  color: var(--tx-color-danger, #dc2626);
+}
+@media (max-width: 600px) {
+  a {
+    margin-left: 0;
+  }
+}
+.results tbody th.report-date {
+  background: transparent;
+  color: var(--tx-text-default);
+  font-size: 13px;
+}
+.results tr:hover th.report-date {
+  background: var(--tx-surface-2);
+}
+
+.expanded-report > td,
+.expanded-report > th.report-date {
+  background: var(--tx-surface-selected);
+}
+.detail-row > td {
+  padding: 0;
+  white-space: normal;
+  background: var(--tx-surface-1);
+}
+// Keep expanded details readable at the viewport width while the surrounding table scrolls.
+.inline-detail {
+  position: sticky;
+  left: 0;
+  width: calc(100cqw - 2px);
+}

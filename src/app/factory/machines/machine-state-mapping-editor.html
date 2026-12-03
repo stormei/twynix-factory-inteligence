@@ -1,0 +1,68 @@
+<section class="mapping-workspace" aria-labelledby="state-mapping-title">
+  <div class="mapping-main">
+    <section class="mapping-card source-card">
+      <header class="card-heading">
+        <span class="step-index">1</span>
+        <div><h2 id="state-mapping-title">State signal</h2></div>
+        @if (sample(); as point) {
+          <span class="sample-live"><i aria-hidden="true"></i>Latest sample</span>
+        }
+      </header>
+      <div class="source-selector">
+        <factory-telemetry-source-picker
+          mode="picker"
+          [selectedSourceId]="sourceId()"
+          [selectedTelemetryKey]="sourceKey()"
+          (selected)="sourceSelected($event)"
+          (valueLoaded)="sourceValueLoaded($event)"
+        />
+        <div class="sample-panel" aria-live="polite">
+          <span>Latest value</span>
+          @if (sample(); as point) {
+            <strong>{{ point.value }}</strong>
+            <small>Source timestamp · {{ point.timestamp | date: 'medium' }}</small>
+          } @else if (sourceKey()) {
+            <strong class="sample-empty">No sample selected</strong
+            ><small>Choose the signal again to inspect its latest value.</small>
+          } @else {
+            <strong class="sample-empty">—</strong><small>Shown after choosing a signal</small>
+          }
+        </div>
+      </div>
+      @if (loadingSaved()) {
+        <div class="inline-state" role="status">Loading saved mapping…</div>
+      }
+      @if (loadError()) {
+        <div class="inline-error" role="alert">
+          {{ loadError() }}
+          <button
+            mat-button
+            type="button"
+            (click)="retrySavedMapping()"
+            [disabled]="loadingSaved() || hasUnsavedChanges()"
+          >
+            Retry loading
+          </button>
+        </div>
+      }
+    </section>
+
+    <section class="mapping-card values-card">
+      <factory-machine-state-mapping-table
+        [rows]="rows()"
+        [sourceKey]="sourceKey()"
+        [dataType]="dataType()"
+        (cleared)="clearRows()"
+        (added)="addRow()"
+        (removed)="removeRow($event)"
+        (rawChanged)="updateRawValue($event.index, $event.event)"
+        (stateChanged)="updateState($event.index, $event.event)"
+      />
+    </section>
+
+    <details class="output-details">
+      <summary>Output signals</summary>
+      <span>Asset state <code>machineState</code> · Running <code>machineActive</code></span>
+    </details>
+  </div>
+</section>

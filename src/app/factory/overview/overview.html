@@ -1,0 +1,183 @@
+<div
+  class="monitoring-workspace"
+  [class.operator-display]="operatorMode()"
+  [cdkTrapFocus]="operatorMode()"
+  [attr.role]="operatorMode() ? 'dialog' : null"
+  [attr.aria-modal]="operatorMode() ? 'true' : null"
+  [attr.aria-label]="operatorMode() ? 'Operator display' : null"
+>
+  @if (!operatorMode()) {
+    <factory-monitoring-toolbar
+      [search]="search()"
+      [mode]="overviewMode()"
+      [floor]="true"
+      [options]="true"
+      (searchChanged)="search.set($event)"
+      (viewChanged)="setOverviewMode($event)"
+      (filtersRequested)="togglePanel('filters')"
+      (optionsRequested)="togglePanel('options')"
+      (displayRequested)="enterOperatorMode()"
+      (refreshRequested)="retry()"
+    />
+  } @else {
+    <header class="page-heading">
+      <h1>{{ locations.selected() ? locations.selectedName() : 'Shop floor' }}</h1>
+      <time class="display-clock">{{ now() | date: 'EEE d MMM · HH:mm' }}</time>
+      <button mat-stroked-button class="exit-display" (click)="exitOperatorMode()">
+        Exit display
+      </button>
+    </header>
+  }
+  @if (connection() !== 'connected') {
+    <factory-connection-status [state]="connection()" />
+  }
+
+  @if (!operatorMode()) {
+    <factory-overview-controls
+      [filtersOpen]="filtersOpen()"
+      [showSearch]="false"
+      [optionsOpen]="optionsOpen()"
+      [search]="search()"
+      [focus]="focus()"
+      [overviewMode]="overviewMode()"
+      [sortOrder]="sortOrder()"
+      [tileSize]="tileSize()"
+      [countsOpen]="countsOpen()"
+      [hasOrganizationOptions]="hasOrganizationOptions()"
+      [organizationContexts]="organizationContexts()"
+      [organizationFilter]="organizationFilter()"
+      (closed)="closePanels()"
+      (searchChanged)="search.set($event)"
+      (focusChanged)="focus.set($event)"
+      (sortChanged)="sortOrder.set($event)"
+      (tileSizeChanged)="setTileSize($event)"
+      (countsChanged)="countsOpen.set($event)"
+      (organizationChanged)="organizationFilter.set($event)"
+      (savedViewApplied)="applySavedView($event)"
+    />
+  }
+  @if (machines().length > 0 && operatorMode() && countsOpen()) {
+    <section class="overview-summary" aria-label="Filter by current asset state">
+      <button
+        type="button"
+        class="summary-card"
+        [attr.aria-pressed]="focus() === 'ALL'"
+        (click)="focus.set('ALL')"
+      >
+        <span>All assets</span><strong>{{ machines().length }}</strong>
+      </button>
+      @for (state of states; track state) {
+        <button
+          type="button"
+          class="summary-card"
+          [attr.data-state]="state"
+          [attr.aria-pressed]="focus() === state"
+          (click)="focus.set(focus() === state ? 'ALL' : state)"
+        >
+          <span><i class="summary-dot" aria-hidden="true"></i>{{ stateName(state) }}</span
+          ><strong>{{ count(state) }}</strong>
+        </button>
+      }
+      <button
+        type="button"
+        class="summary-card"
+        [attr.aria-pressed]="focus() === 'DATA'"
+        (click)="focus.set(focus() === 'DATA' ? 'ALL' : 'DATA')"
+      >
+        <span>Missing / stale</span><strong>{{ missingStateCount() }}</strong>
+      </button>
+      @if (otherStateCount() > 0) {
+        <button
+          type="button"
+          class="summary-card"
+          [attr.aria-pressed]="focus() === 'OTHER'"
+          (click)="focus.set('OTHER')"
+        >
+          <span>Other reported state</span><strong>{{ otherStateCount() }}</strong>
+        </button>
+      }
+    </section>
+  }
+  <div
+    class="results-context"
+    [class.visually-quiet]="!filtersActive() && !loading()"
+    role="status"
+    aria-live="polite"
+  >
+    <span
+      >Showing {{ visibleMachines().length }} of {{ total() }} assets
+      @if (loading()) {
+        · Loading…
+      }
+    </span>
+    @if (filtersActive()) {
+      @if (search().trim()) {
+        <span class="active-filter" [title]="search().trim()">Search: {{ search().trim() }}</span>
+      }
+      @if (focus() !== 'ALL' || organizationFilterCount()) {
+        <span class="active-filter">{{
+          focus() === 'DATA'
+            ? 'Missing / stale data'
+            : focus() === 'ALL'
+              ? organizationFilterCount()
+                ? 'Organization filtered'
+                : 'All states'
+              : focus() === 'ATTENTION'
+                ? 'Stopped / fault'
+                : focus() === 'OTHER'
+                  ? 'Other reported state'
+                  : stateName(focus())
+        }}</span>
+      }
+      @if (visibleMachines().length > 0) {
+        <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+      }
+    }
+  </div>
+  @if (error() && machines().length > 0) {
+    <div class="connection-warning" role="alert">
+      <span>{{ error() }}</span
+      ><button mat-button type="button" (click)="retry()">Retry</button>
+    </div>
+  }
+  @if (overviewMode() === 'layout') {
+    <factory-floor-plan
+      [machines]="floorMachines()"
+      [visibleIds]="floorVisibleIds()"
+      [now]="now()"
+      [readOnly]="operatorMode()"
+    />
+  } @else if (overviewMode() === 'list' && visibleMachines().length) {
+    <factory-asset-directory-table
+      [machines]="visibleMachines()"
+      [embedded]="false"
+      [now]="now()"
+      [sortDescending]="sortDescending()"
+      [editorQuery]="{}"
+      [canEngineerAssets]="false"
+      [canDeleteAssets]="false"
+      [canConfigure]="false"
+      [canCreateAssets]="false"
+      [editableAssets]="noActions"
+      [actionChecks]="noActions"
+      (sortToggled)="sortOrder.set('name'); sortDescending.set(!sortDescending())"
+    />
+  } @else {
+    <factory-overview-asset-tiles
+      [machines]="machines()"
+      [visibleMachines]="visibleMachines()"
+      [error]="error()"
+      [filtersActive]="filtersActive()"
+      [loading]="loading()"
+      [locationSelected]="locations.selected()"
+      [operatorMode]="operatorMode()"
+      [canCreateAssets]="auth.canCreateAssets()"
+      [connection]="connection()"
+      [tileSize]="tileSize()"
+      [now]="now()"
+      (retryRequested)="retry()"
+      (filtersCleared)="clearFilters()"
+      (locationCleared)="locations.select('')"
+    />
+  }
+</div>

@@ -1,0 +1,46 @@
+<div class="settings-content" [formGroup]="form()">
+  <h2>Connection</h2>
+  <label class="twx-field"
+    ><span>Routing</span
+    ><select
+      matNativeControl
+      class="twx-input"
+      formControlName="mode"
+      (change)="checkCleared.emit()"
+    >
+      <option value="app-proxy">Default connection</option>
+      <option value="custom">Custom connection</option>
+    </select></label
+  >
+  @if (form().controls.mode.value === 'custom') {
+    <label class="twx-field"
+      ><span>Proxy endpoint *</span
+      ><input
+        matInput
+        class="twx-input"
+        type="url"
+        formControlName="endpoint"
+        placeholder="https://proxy.example.com"
+        (input)="checkCleared.emit()"
+    /></label>
+    <p class="field-help">Changing the endpoint requires a fresh sign-in.</p>
+  } @else {
+    <span class="connection-endpoint">{{ defaultProxyEndpoint }}</span>
+  }
+  <div class="connection-check">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="checking()"
+      (click)="checkRequested.emit()"
+    >
+      {{ checking() ? 'Checking…' : 'Test connection' }}
+    </button>
+    @if (checkMessage()) {
+      <span [class.failure]="checkFailed()" role="status">{{ checkMessage() }}</span>
+    }
+  </div>
+  @if (error()) {
+    <p class="failure" role="alert">{{ error() }}</p>
+  }
+</div>

@@ -1,0 +1,12 @@
+<div class="analysis-title scope-control">
+  <h1 class="sr-only">{{ title() }}</h1>
+  <label
+    ><span>Report type</span>
+    <select aria-label="Report type" [ngModel]="view()" (ngModelChange)="selected.emit($event)">
+      <option value="daily">Availability</option>
+      <option value="downtime">Downtime</option>
+      <option value="shift">Shifts</option>
+      <option value="comparison">Compare assets</option>
+    </select>
+  </label>
+</div>

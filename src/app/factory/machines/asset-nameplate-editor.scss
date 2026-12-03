@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+.nameplate-editor {
+  padding: 24px;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+h2 {
+  margin: 0;
+}
+h2 {
+  font-size: 20px;
+}
+header {
+  margin-bottom: 24px;
+}
+.muted,
+footer > span {
+  color: var(--tx-text-muted);
+}
+.muted {
+  font-size: 12px;
+}
+.nameplate-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 40px;
+}
+aside {
+  border-left: 1px solid var(--tx-border-default);
+  padding-left: 24px;
+  align-self: start;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--tx-surface-1);
+  border-top: 1px solid var(--tx-border-default);
+  padding: 16px 0;
+  margin-top: 24px;
+  z-index: 1;
+}
+footer > div {
+  display: flex;
+  gap: 8px;
+}
+.error {
+  color: var(--tx-status-danger, #b42318);
+}
+@media (max-width: 1000px) {
+  .nameplate-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    border-left: 0;
+    border-top: 1px solid var(--tx-border-default);
+    padding: 24px 0 0;
+    max-width: 360px;
+  }
+}
+@media (max-width: 600px) {
+  .nameplate-editor {
+    padding: 16px;
+  }
+  footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,30 @@
+@use './viewer-assignment-fields' as assignment;
+@include assignment.fields;
+:host {
+  display: block;
+  padding: 24px;
+  max-width: 1300px;
+  margin: auto;
+}
+.assignment-layout {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 32px;
+  margin-top: 24px;
+}
+footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  position: sticky;
+  bottom: 0;
+  padding: 16px;
+  background: var(--tx-surface-1);
+  border-top: 1px solid var(--tx-border-default);
+  margin-top: 24px;
+}
+@media (max-width: 800px) {
+  .assignment-layout {
+    grid-template-columns: 1fr;
+  }
+}

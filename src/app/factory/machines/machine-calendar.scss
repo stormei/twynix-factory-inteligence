@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.calendar-workspace {
+  padding: 24px;
+  color: var(--tx-text-primary);
+}
+.calendar-heading,
+.calendar-toolbar,
+.week-controls,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.calendar-heading {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 20px;
+}
+h3 {
+  font-size: 15px;
+}
+.metadata,
+.revision-select span {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+.metadata {
+  display: block;
+  margin-top: 6px;
+}
+.calendar-toolbar {
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--tx-border-default);
+}
+.view-switch {
+  display: flex;
+  gap: 4px;
+}
+.view-switch button[aria-pressed='true'] {
+  background: var(--tx-surface-info);
+  color: var(--tx-color-link);
+}
+.view-switch span {
+  font-size: 11px;
+  margin-left: 4px;
+}
+.revision-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.revision-select select {
+  width: 150px;
+}
+.draft-label {
+  color: var(--tx-text-warning);
+  font-size: 12px;
+}
+.week-controls {
+  padding: 16px 0;
+}
+.week-controls strong {
+  margin-right: auto;
+  font-size: 14px;
+}
+.calendar-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 0;
+}
+.empty {
+  padding: 40px 0;
+  color: var(--tx-text-muted);
+  font-size: 14px;
+}
+footer {
+  margin-top: 24px;
+  border-top: 1px solid var(--tx-border-default);
+  padding-top: 16px;
+}
+footer > span {
+  margin-right: auto;
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+.error {
+  color: var(--tx-text-danger);
+  padding-top: 16px;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .calendar-workspace {
+    padding: 16px;
+  }
+  .week-controls {
+    gap: 4px;
+  }
+  .calendar-toolbar {
+    align-items: flex-start;
+  }
+}
+
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.remove-calendar {
+  color: var(--tx-text-danger);
+}
+.remove-calendar i {
+  margin-right: 6px;
+}
+.schedule-status {
+  padding: 12px 0 20px;
+  color: var(--tx-text-muted);
+  font-size: 13px;
+}

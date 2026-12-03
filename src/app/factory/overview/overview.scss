@@ -1,0 +1,160 @@
+@use 'sass:string';
+@use '../../../styles/product-design' as product;
+:host {
+  display: block;
+  color: var(--tx-text-default);
+}
+.page-heading {
+  @include product.page-heading;
+}
+h1 {
+  @include product.page-title;
+}
+.overview-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  padding: 5px 0;
+  margin-right: 20px;
+}
+.summary-card[aria-pressed='true'] {
+  border-bottom-color: var(--tx-text-strong);
+}
+.summary-card:hover {
+  color: var(--tx-text-strong);
+}
+.summary-card:focus-visible {
+  outline: 2px solid var(--tx-border-focus);
+  outline-offset: 3px;
+}
+.summary-card > span {
+  color: var(--tx-text-subtle);
+  font-size: 11px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.summary-card strong {
+  font-size: 11px;
+  color: var(--tx-text-strong);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.summary-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tx-text-muted);
+}
+@each $state in running, idle, stopped, setup, fault {
+  .summary-card[data-state='#{string.to-upper-case($state)}'] .summary-dot {
+    background: var(--tx-floor-#{$state}-header);
+  }
+}
+.results-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.active-filter {
+  background: var(--tx-surface-3);
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--tx-text-strong);
+}
+.connection-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tx-color-danger);
+}
+.page-heading {
+  align-items: center;
+  margin-bottom: 24px;
+}
+.filter-count {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.results-context {
+  margin: 4px 0 12px;
+}
+@media (max-width: 650px) {
+  .summary-card {
+    margin-right: 12px;
+  }
+  .display-actions {
+    margin-left: 0;
+  }
+}
+.operator-display {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow: auto;
+  padding: 24px;
+  background: var(--tx-app-background);
+  color: var(--tx-text-default);
+
+  .page-heading {
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .display-clock {
+    margin-left: auto;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (max-width: 650px) {
+  .operator-display {
+    padding: 12px;
+  }
+  .operator-display .display-clock {
+    margin-left: 0;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .enter-display {
+    flex: none;
+  }
+}
+.page-tools {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-left: auto;
+}
+.page-tools i {
+  font-size: 15px;
+}
+.search-toggle.has-filter {
+  color: var(--tx-color-link);
+  background: var(--tx-surface-selected);
+}

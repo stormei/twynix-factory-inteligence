@@ -1,0 +1,41 @@
+.palette-panel,
+.settings-panel {
+  min-width: 0;
+  background: var(--tx-surface-2);
+}
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-heading h2,
+.canvas-toolbar h2 {
+  margin: 0;
+  color: var(--tx-text-strong);
+  font-size: 14px;
+  font-weight: 650;
+}
+.palette-toggle,
+.settings-close {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--tx-radius-sm);
+  background: transparent;
+  color: var(--tx-text-muted);
+  cursor: pointer;
+}
+.palette-toggle:hover,
+.settings-close:hover {
+  border-color: var(--tx-border-muted);
+  background: var(--tx-surface-1);
+}
+.palette-toggle:focus-visible,
+.settings-close:focus-visible {
+  outline: 2px solid var(--tx-color-primary);
+  outline-offset: 2px;
+}

@@ -1,0 +1,23 @@
+.twx-icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+
+.twx-icon--bring-to-front {
+  mask-image: url('/assets/icons/twynix/bring-to-front.svg');
+  -webkit-mask-image: url('/assets/icons/twynix/bring-to-front.svg');
+}
+
+.twx-icon--send-to-back {
+  mask-image: url('/assets/icons/twynix/send-to-back.svg');
+  -webkit-mask-image: url('/assets/icons/twynix/send-to-back.svg');
+}

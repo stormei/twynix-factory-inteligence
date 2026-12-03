@@ -1,0 +1,213 @@
+<header class="review-heading">
+  <div>
+    <h2>{{ insights() ? 'Losses by reason' : 'Downtime review' }}</h2>
+    <span>
+      {{ ready().length }} / {{ reports().length }} days ready
+      @if (summary().intervals) {
+        · {{ summary().assigned }} / {{ summary().intervals }} intervals assigned
+      }
+    </span>
+  </div>
+  <div class="actions">
+    @if (journal() && !canWrite()) {
+      <span class="read-only" role="status">{{
+        accessNotice() ? 'Editing unavailable' : 'Read-only'
+      }}</span>
+    }
+    <button
+      mat-button
+      (click)="load()"
+      [disabled]="loading() || working()"
+      aria-label="Refresh downtime review"
+    >
+      <i class="fa-solid fa-rotate-right"></i>
+    </button>
+    @if (!insights() && canPrepare() && missingScope().length) {
+      <button
+        mat-flat-button
+        (click)="prepare()"
+        [disabled]="!canPrepare() || loading() || working()"
+      >
+        {{
+          working()
+            ? 'Processing…'
+            : scopeProcessing().length
+              ? 'Resume generation'
+              : 'Generate downtime detail'
+        }}
+      </button>
+    }
+    @if (exportRows().length) {
+      <button mat-stroked-button (click)="csv()" [disabled]="working()">
+        {{ insights() ? 'Export CSV' : 'Export filtered CSV' }}
+      </button>
+    }
+  </div>
+</header>
+@if (access.canConfigure()) {
+  <factory-downtime-review-storage
+    [usage]="storageUsage()"
+    [busy]="loading() || working()"
+    (downloadRequested)="downloadSnapshot()"
+  />
+}
+@if (!insights() && reports().length && !loading()) {
+  <div class="event-toolbar">
+    @if (reasonFilter()) {
+      <button mat-button (click)="updateFilters(selectedDay(), '')">
+        {{ reasonLabel() }} · Clear
+      </button>
+    }
+    <label class="twx-field"
+      >Day<select
+        class="twx-select"
+        [ngModel]="selectedDay()"
+        (ngModelChange)="updateFilters($event)"
+        [disabled]="working()"
+      >
+        <option value="all">All completed days</option>
+        @for (p of reports(); track p.periodId) {
+          <option [value]="p.periodId">{{ p.periodId }}{{ detailLabel(p.periodId) }}</option>
+        }
+      </select></label
+    >
+    @if (reviewEventRowsCount() || reasonFilter() || onlyUnassigned()) {
+      <label class="twx-field"
+        >Sort<select
+          class="twx-select"
+          [ngModel]="sort()"
+          (ngModelChange)="sort.set($event); page.set(0)"
+        >
+          <option value="duration">Longest first</option>
+          <option value="time">Newest first</option>
+        </select></label
+      >
+      <label class="unassigned"
+        ><input
+          type="checkbox"
+          [ngModel]="onlyUnassigned()"
+          (ngModelChange)="updateFilters(selectedDay(), reasonFilter(), $event)"
+        />Unassigned only</label
+      >
+    }
+  </div>
+}
+@if (accessNotice()) {
+  <p role="status">{{ accessNotice() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (working()) {
+  <div class="generation-progress" role="status" aria-live="polite">
+    <div>
+      <strong>{{ completedInRun() }} / {{ queuedInRun() }} days ready</strong
+      ><span>{{ progress() }}</span>
+    </div>
+    <button mat-stroked-button (click)="requestStop()" [disabled]="stopRequested()">
+      <i class="fa-solid fa-pause" aria-hidden="true"></i
+      >{{ stopRequested() ? 'Stopping after this batch…' : 'Pause' }}
+    </button>
+  </div>
+} @else if (paused()) {
+  <p class="progress" role="status">
+    Generation paused. Saved progress will resume on the next run.
+  </p>
+}
+@if (!working() && processing().length) {
+  <details class="processing-detail">
+    <summary>
+      Saved generation progress · {{ processing().length }}
+      {{ processing().length === 1 ? 'day' : 'days' }}
+    </summary>
+    @for (period of processing(); track period.periodId) {
+      <p>
+        {{ period.periodId }}
+        @if (period.processedThrough) {
+          · Processed through {{ time(period.processedThrough!, period) }} · {{ period.timezone }}
+        }
+      </p>
+    }
+  </details>
+}
+@if (loading()) {
+  <div class="empty" role="status">Loading downtime review…</div>
+} @else if (!ready().length || selectedMissing()) {
+  <div class="empty">
+    <i class="fa-regular fa-clock"></i>
+    <h3>
+      {{
+        !reports().length
+          ? 'No completed reports in this period'
+          : selectedMissing()
+            ? 'No detail for ' + selectedDay()
+            : error()
+              ? 'Generation could not complete'
+              : 'No downtime detail yet'
+      }}
+    </h3>
+    <p>
+      {{
+        !reports().length
+          ? 'Choose another asset or reporting period.'
+          : error()
+            ? processing().length
+              ? 'Saved progress is retained. Resolve the issue above before resuming.'
+              : 'Resolve the issue above before retrying.'
+            : insights()
+              ? 'Open Events & reasons to prepare completed days.'
+              : canWrite()
+                ? processing().length
+                  ? 'Resume generation to finish the saved detail.'
+                  : 'Generate detail for the completed daily reports.'
+                : 'No detail has been generated for this period.'
+      }}
+    </p>
+    @if (insights() && machineId()) {
+      <a
+        mat-stroked-button
+        routerLink="/reports"
+        [queryParams]="{ view: 'downtime', machine: machineId(), days: days() }"
+        >Open downtime review</a
+      >
+    }
+  </div>
+} @else if (!reviewEventRowsCount()) {
+  <div class="empty empty--confirmed">
+    <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+    <h3>
+      {{ missingScope().length ? 'No downtime in ready days' : 'No scheduled downtime recorded' }}
+    </h3>
+  </div>
+} @else {
+  <div class="workspace" [class.insights]="insights()">
+    @if (!insights()) {
+      <factory-downtime-intervals
+        [rows]="rows()"
+        [total]="filteredRows().length"
+        [eventCount]="reviewEventRowsCount()"
+        [page]="page()"
+        [pages]="pages()"
+        [canWrite]="canWrite()"
+        [working]="working()"
+        [unassigned]="onlyUnassigned()"
+        [reasonFilter]="reasonFilter()"
+        [machineId]="machineId()"
+        [ready]="ready()"
+        [investigation]="investigation"
+        (pageChanged)="page.set($event)"
+        (reasonRequested)="edit($event.period, $event.event)"
+        (filtersCleared)="updateFilters(selectedDay(), '', false)"
+      />
+    }
+    <factory-downtime-reason-breakdown
+      [class.insights]="insights()"
+      [groups]="breakdown()"
+      [insights]="insights()"
+      [dayCount]="insights() ? ready().length : reviewPeriods().length"
+      [machineId]="machineId()"
+      [days]="days()"
+      (selected)="inspectReason($event)"
+    />
+  </div>
+}

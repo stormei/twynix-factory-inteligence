@@ -1,0 +1,55 @@
+<h3>QR label</h3>
+<label class="field"
+  ><span>Scan destination</span
+  ><select
+    [ngModel]="qrMode()"
+    (ngModelChange)="qrMode.set($event)"
+    [ngModelOptions]="{ standalone: true }"
+  >
+    <option value="dashboard">Asset dashboard</option>
+    <option value="product">Product URI</option>
+  </select></label
+>
+@if (qrMode() === 'dashboard') {
+  <label class="field"
+    ><span>Application origin</span
+    ><input
+      matInput
+      type="url"
+      [ngModel]="dashboardOrigin()"
+      (ngModelChange)="dashboardOrigin.set($event)"
+      [ngModelOptions]="{ standalone: true }"
+  /></label>
+  @if (localOrigin()) {
+    <p class="hint">Local preview. Use your deployed application address for printed labels.</p>
+  }
+}
+<div class="label-preview">
+  <strong>{{ assetName() }}</strong
+  ><span>{{ identity().manufacturer }}</span
+  ><span>{{ identity().model }}</span
+  ><span>{{ identity().serialNumber }}</span>
+  @if (qrPayload()) {
+    <factory-qr-code-image [value]="qrPayload()" (ready)="qrImage.set($event)" />
+  } @else {
+    <p>
+      Enter a valid {{ qrMode() === 'product' ? 'product URI' : 'application origin' }} to generate
+      the QR code.
+    </p>
+  }
+</div>
+@if (qrPayload()) {
+  <code class="payload">{{ qrPayload() }}</code>
+}
+<div class="download-actions">
+  <button
+    mat-stroked-button
+    type="button"
+    (click)="downloadLabel()"
+    [disabled]="!qrImage() || !qrPayload()"
+  >
+    Download label</button
+  ><button mat-button type="button" (click)="downloadQr()" [disabled]="!qrImage() || !qrPayload()">
+    QR PNG
+  </button>
+</div>

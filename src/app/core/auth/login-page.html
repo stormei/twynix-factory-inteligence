@@ -1,0 +1,129 @@
+<main
+  class="twx-login-page"
+  [class.no-branding]="
+    !brand.logoUrl &&
+    !brand.monogram &&
+    brand.showOrganizationName === false &&
+    brand.showProductName === false
+  "
+>
+  @if (
+    brand.logoUrl ||
+    brand.monogram ||
+    brand.showOrganizationName !== false ||
+    brand.showProductName !== false
+  ) {
+    <section
+      class="twx-login-context"
+      [attr.aria-label]="brand.organizationName + ' ' + brand.productName"
+    >
+      @if (brand.logoUrl || brand.monogram || brand.showOrganizationName !== false) {
+        <div class="brand-lockup">
+          @if (brand.logoUrl) {
+            <factory-brand-logo
+              [src]="brand.logoUrl"
+              [scale]="brand.logoScale?.login ?? 100"
+              context="login"
+              aria-hidden="true"
+            />
+          } @else if (brand.monogram) {
+            <span class="brand-mark">{{ brand.monogram }}</span>
+          }
+          @if (brand.showOrganizationName !== false) {
+            <strong>{{ brand.organizationName }}</strong>
+          }
+        </div>
+      }
+      @if (brand.showProductName !== false) {
+        <div class="context-copy">
+          <h1>{{ brand.productName }}</h1>
+        </div>
+      }
+    </section>
+  }
+
+  <section class="twx-login-panel" aria-label="Sign in">
+    <form
+      #loginForm
+      class="twx-login-card"
+      [formGroup]="form"
+      (ngSubmit)="submit(loginForm)"
+      novalidate
+    >
+      <header class="twx-login-card-header">
+        <h2 [attr.aria-level]="brand.showProductName === false ? 1 : null">Sign in</h2>
+      </header>
+
+      <div class="twx-login-fields">
+        <label class="twx-field">
+          <span>Username or email</span>
+          <input
+            matInput
+            class="twx-input"
+            formControlName="username"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            [readOnly]="submitting()"
+            [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
+            [attr.aria-describedby]="
+              form.controls.username.touched && form.controls.username.invalid
+                ? 'login-username-error'
+                : null
+            "
+            autofocus
+          />
+        </label>
+        @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+          <div id="login-username-error" class="field-error" role="alert">
+            Enter your username or email.
+          </div>
+        }
+
+        <label class="twx-field">
+          <span>Password</span>
+          <input
+            matInput
+            class="twx-input"
+            type="password"
+            formControlName="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            [readOnly]="submitting()"
+            [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            [attr.aria-describedby]="
+              form.controls.password.touched && form.controls.password.invalid
+                ? 'login-password-error'
+                : null
+            "
+          />
+        </label>
+        @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+          <div id="login-password-error" class="field-error" role="alert">Enter your password.</div>
+        }
+      </div>
+
+      @if (errorMessage(); as message) {
+        <div class="twx-login-error" role="alert">
+          <span aria-hidden="true">!</span>{{ message }}
+        </div>
+      }
+
+      <button
+        mat-flat-button
+        class="twx-button twx-button--primary twx-login-submit"
+        type="submit"
+        [disabled]="submitting()"
+      >
+        <span>{{ submitting() ? 'Signing in…' : 'Sign in' }}</span>
+        @if (!submitting()) {
+          <span aria-hidden="true">→</span>
+        }
+      </button>
+      <a class="connection-settings-link" routerLink="/connection">Connection settings</a>
+    </form>
+  </section>
+</main>

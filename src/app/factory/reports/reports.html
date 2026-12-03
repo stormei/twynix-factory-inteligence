@@ -1,0 +1,152 @@
+<ng-template #reportTypeControl>
+  <factory-report-type-control
+    [title]="reportTitle()"
+    [view]="view()"
+    (selected)="changeView($event)"
+  />
+</ng-template>
+@if (view() !== 'comparison' || busy() || error()) {
+  <factory-report-selection-toolbar
+    [reportTypeControl]="reportTypeControl"
+    [view]="view()"
+    [ready]="directoryReady"
+    [assetName]="name()"
+    [assetId]="machineId"
+    [reportReturnUrl]="reportReturnUrl()"
+    [assetCount]="filteredMachines().length"
+    [period]="days"
+    [busy]="busy()"
+    [exporting]="exports.exporting()"
+    [reportCount]="reports().length"
+    [insights]="insights"
+    [canConfigure]="access.canConfigure()"
+    [hasOrganization]="hasOrganization()"
+    [filtersOpen]="filtersOpen()"
+    (assetRequested)="chooseAsset()"
+    (periodChanged)="days = $event; load()"
+    (refreshRequested)="refresh()"
+    (filtersToggled)="filtersOpen.set(!filtersOpen())"
+    (pdfRequested)="exports.exportPdf(reports(), name())"
+    (csvRequested)="exports.csv(reports(), name())"
+  />
+  @if (reportTimezones() && view() !== 'shift') {
+    <div class="report-context">
+      {{ reportedDays() }} of {{ days }} days reported · {{ reportTimezones() }}
+    </div>
+  }
+}
+@if (!insights && view() === 'daily' && fromComparison()) {
+  <button mat-button (click)="changeView('comparison')">
+    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to comparison
+  </button>
+}
+@if (insights || view() === 'downtime') {
+  <nav class="investigation-views fi-tabs" aria-label="Downtime investigation">
+    <a
+      mat-button
+      routerLink="/insights"
+      [queryParams]="{ machine: machineId || null, days: days }"
+      [attr.aria-current]="insights ? 'page' : null"
+      >Summary</a
+    >
+    <button mat-button [attr.aria-pressed]="!insights" (click)="changeView('downtime')">
+      Events &amp; reasons
+    </button>
+  </nav>
+}
+@if (organizationActive() && !filtersOpen()) {
+  <button mat-button type="button" (click)="filtersOpen.set(true)">
+    External identifiers filtered
+  </button>
+}
+<div [hidden]="!filtersOpen()" id="report-filters">
+  <factory-equipment-organization-filter
+    [contexts]="contexts()"
+    [value]="organization()"
+    (valueChange)="filterOrganization($event)"
+  />
+</div>
+@if (error()) {
+  <div class="error" role="alert">
+    {{ error() }} <button mat-button (click)="refresh()" [disabled]="busy()">Retry</button>
+  </div>
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}
+@if (view() !== 'shift' && view() !== 'comparison' && setup(); as s) {
+  @if (!s.configured) {
+    <div class="setup">
+      <span>{{ s.message }}</span>
+      @if (s.canEnable) {
+        <button mat-flat-button (click)="enable()" [disabled]="busy()">Enable daily reports</button>
+      }
+    </div>
+  }
+}
+@if (view() === 'comparison' && !busy() && !error()) {
+  <factory-asset-comparison
+    [typeControl]="reportTypeControl"
+    [assets]="filteredMachines()"
+    [initialDay]="comparisonDay()"
+    [initialIds]="comparisonIds()"
+    (selectionChange)="updateComparison(comparisonDay(), $event)"
+    [initialSort]="comparisonSort()"
+    (sortChange)="updateComparison(comparisonDay(), comparisonIds(), $event)"
+    (daySelected)="updateComparison($event)"
+    (inspect)="inspectComparison($event)"
+  >
+    @if (hasOrganization()) {
+      <button
+        mat-button
+        (click)="filtersOpen.set(!filtersOpen())"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="report-filters"
+      >
+        External identifiers
+      </button>
+    }
+  </factory-asset-comparison>
+}
+@if ((view() === 'downtime' || view() === 'comparison' || view() === 'shift') && busy()) {
+  <p role="status">Loading reports…</p>
+}
+@if (view() === 'downtime' && !busy() && machineId) {
+  <factory-downtime-review [machineId]="machineId" [reports]="reports()" [insights]="insights" />
+}
+@if (view() === 'shift' && machineId) {
+  <factory-shift-reports [machineId]="machineId" [days]="days" />
+}
+@if (!busy() && !error() && !machineId && view() !== 'comparison') {
+  <div class="empty" role="status">
+    <h2>
+      {{ selectionUnavailable() ? 'Requested asset unavailable' : 'Select an asset' }}
+    </h2>
+    <p>
+      {{
+        selectionUnavailable()
+          ? 'Choose an accessible asset above.'
+          : 'Choose an asset to view its reports.'
+      }}
+    </p>
+  </div>
+}
+@if (view() === 'daily' && machineId) {
+  <factory-daily-report-results
+    [reports]="reports()"
+    [assetId]="machineId"
+    [assetName]="name()"
+    [selectedPeriod]="selected()?.periodId || ''"
+    [days]="days"
+    [busy]="busy()"
+    [error]="error()"
+    [setup]="setup()"
+    [setupLoading]="setupLoading()"
+    [canProvision]="access.canProvisionAvailability()"
+    [invalid]="invalid()"
+    (selected)="showDetails($event)"
+    (closed)="closeDetails()"
+    (downtimeRequested)="reviewDowntime($event)"
+    (refreshRequested)="refresh()"
+  />
+}

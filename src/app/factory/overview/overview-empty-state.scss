@@ -1,0 +1,25 @@
+:host {
+  display: contents;
+}
+.empty-activity {
+  display: grid;
+  min-height: 220px;
+  align-content: center;
+  justify-items: center;
+  gap: var(--tx-space-3);
+  padding: var(--tx-space-6);
+  text-align: center;
+}
+.empty-activity h3 {
+  margin: 0;
+  color: var(--tx-text-strong);
+  font-size: var(--tx-font-size-md);
+}
+.empty-activity p {
+  margin: 0;
+  color: var(--tx-text-muted);
+  font-size: var(--tx-font-size-sm);
+}
+.empty-activity a {
+  font-size: var(--tx-font-size-sm);
+}

@@ -1,0 +1,36 @@
+<section aria-label="Machine Replay" class="replay">
+  <header>
+    <strong>Machine Replay</strong>
+    <time [attr.title]="timezone()">{{ dateTime(at()) }}</time>
+    <button mat-icon-button type="button" aria-label="Close Machine Replay" (click)="close()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+  <factory-replay-transport
+    [loading]="loading()"
+    [playing]="playing()"
+    [hasData]="hasData()"
+    [start]="start()"
+    [end]="end()"
+    [at]="at()"
+    [speed]="speed()"
+    [hasPrevious]="event(-1) !== null"
+    [hasNext]="event(1) !== null"
+    [positionLabel]="dateTime(at())"
+    (sought)="seek($event)"
+    (stepped)="step($event)"
+    (toggled)="toggle()"
+    (speedChanged)="setSpeed($event)"
+  />
+  <factory-replay-readings
+    [loading]="loading()"
+    [stateError]="stateError()"
+    [state]="state()"
+    [stateSource]="stateSource()"
+    [readings]="readings()"
+    [timezone]="timezone()"
+  />
+  @if (!loading() && !hasData()) {
+    <p role="status">No recorded samples in this range.</p>
+  }
+</section>

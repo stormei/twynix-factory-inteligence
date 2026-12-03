@@ -1,0 +1,84 @@
+<div class="table-scroll" tabindex="0" role="region" aria-label="Asset alarm results">
+  <table>
+    <thead>
+      <tr>
+        <th>Severity</th>
+        <th>Alarm</th>
+        <th>Status</th>
+        <th>Started</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (a of alarms(); track a.id.id) {
+        <tr>
+          <td>
+            <span [class]="'severity ' + a.severity">{{ a.severity }}</span>
+          </td>
+          <td>
+            <button
+              type="button"
+              class="alarm-name"
+              (click)="detailsRequested.emit(a)"
+              [attr.aria-label]="'Details for ' + a.type"
+            >
+              {{ a.type }} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td>{{ statusLabel(a.status) }}</td>
+          <td>{{ a.startTs | date: 'medium' }}</td>
+          <td class="alarm-actions">
+            <a mat-button [routerLink]="['/machines', assetId()]" [queryParams]="investigation()(a)"
+              >Investigate</a
+            >
+            @if (canAcknowledge() && a.status.endsWith('_UNACK')) {
+              <button
+                mat-button
+                type="button"
+                (click)="acknowledgeRequested.emit(a)"
+                [disabled]="working()"
+              >
+                Acknowledge
+              </button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty">
+            {{
+              !assetId()
+                ? 'No accessible assets'
+                : appliedSearch()
+                  ? 'No alarms match this search'
+                  : status() === 'ACTIVE'
+                    ? 'No active alarms'
+                    : status() === 'UNACK'
+                      ? 'No unacknowledged alarms'
+                      : status() === 'CLEARED'
+                        ? 'No cleared alarms'
+                        : 'No recorded alarms'
+            }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="actions alarm-pagination">
+  <span class="scope"
+    >{{ total() }} results · {{ appliedSearch() ? 'Filtered asset alarms' : 'Asset alarms' }}
+    @if (readAt(); as timestamp) {
+      <span> · Updated {{ timestamp | date: 'shortTime' }}</span>
+    }
+  </span>
+  <div>
+    <button mat-button type="button" (click)="pageRequested.emit(-1)" [disabled]="page() === 0">
+      Previous
+    </button>
+    <span>Page {{ page() + 1 }}</span>
+    <button mat-button type="button" (click)="pageRequested.emit(1)" [disabled]="!hasNext()">
+      Next
+    </button>
+  </div>
+</div>

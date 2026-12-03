@@ -1,0 +1,467 @@
+.twx-dialog-copy {
+  margin: 0;
+  color: var(--tx-text-secondary);
+  font-size: var(--tx-font-size-lg);
+  line-height: 1.5;
+}
+
+.twx-dialog-warning {
+  margin: 0;
+  color: var(--tx-text-warning);
+  font-size: var(--tx-font-size-md);
+  font-weight: var(--tx-font-weight-semibold);
+}
+
+.twx-dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.twx-dialog-body {
+  min-width: min(560px, 100%);
+  padding-bottom: var(--tx-space-4);
+}
+
+.twx-dialog-confirm-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 92px;
+  padding: var(--tx-space-6) var(--tx-space-7);
+}
+
+.twx-dialog-confirm-copy {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.twx-dialog-content-shell {
+  display: contents !important;
+}
+
+// Shared typography for dense two-pane browsers such as telemetry and QUDT.
+// Component styles remain responsible for layout, spacing, and column sizing.
+.twx-data-browser {
+  color: var(--tx-text-default);
+  font-family: inherit;
+  font-size: var(--tx-font-size-sm);
+  line-height: 1.35;
+}
+
+.twx-data-browser__pane-title {
+  font-size: var(--tx-font-size-lg);
+  line-height: 1.2;
+}
+
+.twx-data-browser__pane-description,
+.twx-data-browser__meta {
+  font-size: var(--tx-font-size-xs);
+  line-height: 1.25;
+}
+
+.twx-data-browser__row {
+  font-size: var(--tx-font-size-sm);
+  line-height: 1.2;
+}
+
+.twx-data-browser__table-head {
+  font-size: var(--tx-font-size-xs);
+  font-weight: var(--tx-font-weight-bold);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.twx-confirm-dialog__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tx-surface-danger, #fef2f2);
+  color: var(--tx-text-danger, #b42318);
+}
+
+.twx-confirm-dialog h3,
+.twx-confirm-dialog p {
+  margin: 0;
+}
+
+.twx-confirm-dialog p {
+  color: var(--tx-text-muted, #607083);
+  line-height: 1.45;
+}
+
+.twx-confirm-dialog__confirm {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #fff;
+}
+
+.twx-confirm-dialog__confirm:hover {
+  border-color: #991b1b;
+  background: #991b1b;
+}
+
+.twx-modal .mat-mdc-dialog-container,
+.twx-app-dialog .mat-mdc-dialog-container {
+  --mdc-dialog-container-shape: var(--tx-radius-lg);
+  min-width: 0;
+}
+
+.twx-modal .mat-mdc-dialog-surface,
+.twx-app-dialog .mat-mdc-dialog-surface {
+  display: flex;
+  min-width: 0;
+  max-height: calc(100vh - 32px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: var(--tx-radius-lg);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+  box-shadow: var(--tx-shadow-dialog);
+}
+
+.twx-modal--fullscreen .mat-mdc-dialog-surface {
+  height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px);
+}
+
+.twx-app-dialog-backdrop.cdk-overlay-backdrop,
+.cdk-overlay-backdrop.cdk-overlay-dark-backdrop {
+  background: var(--tx-overlay-backdrop);
+  backdrop-filter: blur(2px);
+}
+
+.twx-modal .mat-mdc-dialog-title.twx-modal__header,
+.twx-app-dialog .mat-mdc-dialog-title {
+  display: flex;
+  min-height: 68px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tx-space-4);
+  padding: var(--tx-space-4) var(--tx-space-5);
+  border-bottom: 1px solid var(--tx-border-subtle);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-strong);
+  font-size: 19px;
+  font-weight: var(--tx-font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.twx-modal__heading.twx-modal__heading {
+  min-width: 0;
+}
+
+.twx-modal__title.twx-modal__title,
+.twx-modal.twx-app-dialog .twx-modal__header h2,
+.twx-modal.twx-app-dialog .twx-modal__header h3,
+.twx-app-dialog .mat-mdc-dialog-title h2,
+.twx-app-dialog .mat-mdc-dialog-title h3 {
+  margin: 0;
+  color: var(--tx-text-strong);
+  font-size: 19px;
+  font-weight: var(--tx-font-weight-bold);
+  line-height: 1.25;
+}
+
+.twx-modal__subtitle.twx-modal__subtitle,
+.twx-modal .twx-modal__header p,
+.twx-modal .twx-modal__header small {
+  margin: 4px 0 0;
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-sm);
+  line-height: 1.4;
+}
+
+.twx-modal__close.twx-modal__close,
+.twx-modal__header .twx-button--icon,
+.twx-app-dialog .mat-mdc-dialog-title .mat-mdc-icon-button {
+  display: inline-flex;
+  width: var(--tx-control-height);
+  min-width: var(--tx-control-height);
+  height: var(--tx-control-height);
+  min-height: var(--tx-control-height);
+  flex: 0 0 var(--tx-control-height);
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.twx-modal__close.twx-modal__close:hover:not(:disabled) {
+  border-color: var(--tx-border-focus);
+  background: var(--tx-surface-3);
+  color: var(--tx-text-strong);
+}
+
+.twx-modal__close.twx-modal__close:focus-visible {
+  outline: none;
+  box-shadow: var(--tx-focus-ring);
+}
+
+.twx-modal .mat-mdc-dialog-content,
+.twx-app-dialog .mat-mdc-dialog-content {
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: var(--tx-space-5);
+  background: var(--tx-surface-1);
+}
+
+.twx-modal .mat-mdc-dialog-actions,
+.twx-app-dialog .mat-mdc-dialog-actions,
+.twx-modal .twx-dialog-actions {
+  display: flex;
+  min-height: 64px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--tx-space-3);
+  margin: 0;
+  padding: var(--tx-space-4) var(--tx-space-5);
+  border-top: 1px solid var(--tx-border-subtle);
+  background: var(--tx-surface-2);
+}
+
+.twx-modal .mat-mdc-dialog-actions.twx-modal__footer--split {
+  justify-content: space-between;
+}
+
+.twx-modal__footer--split > :last-child {
+  display: flex;
+  align-items: center;
+  gap: var(--tx-space-3);
+}
+
+.twx-modal__selection {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.twx-modal__selection small {
+  color: var(--tx-text-muted);
+  font-size: var(--tx-font-size-sm);
+}
+
+.twx-modal__selection strong {
+  max-width: 360px;
+  overflow: hidden;
+  color: var(--tx-text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.twx-modal__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tx-space-3);
+}
+
+.twx-detail-disclosure {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--tx-border-subtle);
+  background: var(--tx-surface-1);
+}
+
+.twx-detail-disclosure summary {
+  padding: var(--tx-space-2) var(--tx-space-5);
+  color: var(--tx-color-primary-strong);
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-semibold);
+  cursor: pointer;
+}
+
+.twx-detail-disclosure summary:focus-visible {
+  outline: none;
+  box-shadow: var(--tx-focus-ring);
+}
+
+.twx-detail-disclosure dl {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--tx-space-3);
+  margin: 0;
+  padding: 0 var(--tx-space-5) var(--tx-space-3);
+}
+
+.twx-detail-disclosure dl > div {
+  min-width: 0;
+}
+
+.twx-detail-disclosure dt {
+  color: var(--tx-text-muted);
+  font-size: var(--tx-font-size-sm);
+}
+
+.twx-detail-disclosure dd {
+  margin: var(--tx-space-1) 0 0;
+  overflow: hidden;
+  color: var(--tx-text-strong);
+  font-weight: var(--tx-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .twx-modal .mat-mdc-dialog-surface,
+  .twx-app-dialog .mat-mdc-dialog-surface {
+    max-height: calc(100dvh - 16px);
+    border-radius: var(--tx-radius-lg);
+  }
+
+  .twx-modal .mat-mdc-dialog-title.twx-modal__header,
+  .twx-app-dialog .mat-mdc-dialog-title,
+  .twx-modal .mat-mdc-dialog-content,
+  .twx-app-dialog .mat-mdc-dialog-content,
+  .twx-modal .mat-mdc-dialog-actions,
+  .twx-app-dialog .mat-mdc-dialog-actions {
+    padding-inline: var(--tx-space-4);
+  }
+
+  .twx-detail-disclosure dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.twx-review-dialog h3 {
+  margin: 0;
+  color: var(--tx-text-strong);
+  font-size: 20px;
+}
+
+.twx-review-dialog p {
+  margin: 4px 0 0;
+  color: var(--tx-text-subtle);
+}
+
+.twx-review-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--tx-space-3);
+}
+
+.twx-review-stats span {
+  padding: var(--tx-space-3);
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: var(--tx-radius-md);
+  background: var(--tx-surface-2);
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-sm);
+}
+
+.twx-review-stats strong {
+  display: block;
+  color: var(--tx-text-strong);
+  font-size: 20px;
+}
+
+.twx-review-list {
+  display: grid;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: var(--tx-radius-md);
+}
+
+.twx-review-list div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--tx-space-3);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--tx-border-subtle);
+}
+
+.twx-review-list div:last-child {
+  border-bottom: 0;
+}
+
+.twx-review-list strong,
+.twx-review-list span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.twx-review-list span {
+  color: var(--tx-text-subtle);
+}
+
+.twx-review-list p {
+  padding: 10px 12px;
+}
+
+.twx-command-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tx-space-3);
+  margin: var(--tx-space-4) 0;
+}
+
+.twx-command-review div {
+  padding: var(--tx-space-3);
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-2);
+}
+
+.twx-command-review dt {
+  color: var(--tx-text-muted);
+  font-size: var(--tx-font-size-xs);
+  font-weight: var(--tx-font-weight-medium);
+}
+
+.twx-command-review dd {
+  margin: var(--tx-space-1) 0 0;
+  color: var(--tx-text-strong);
+  font-size: var(--tx-font-size-md);
+  font-weight: var(--tx-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.twx-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tx-space-3);
+}
+
+.twx-inline-search {
+  display: flex;
+  min-height: var(--tx-control-height-sm, 32px);
+  align-items: center;
+  gap: var(--tx-space-2);
+  padding: 0 var(--tx-space-3);
+  border: 1px solid var(--tx-border-default);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-muted);
+}
+
+.twx-inline-search:focus-within {
+  border-color: var(--tx-border-focus);
+  box-shadow: var(--tx-focus-ring);
+}
+
+.twx-inline-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tx-text-strong);
+  font: inherit;
+}

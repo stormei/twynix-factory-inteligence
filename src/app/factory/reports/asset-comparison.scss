@@ -1,0 +1,152 @@
+@use './report-controls' as report;
+:host {
+  display: block;
+}
+.comparison-toolbar {
+  @include report.controls;
+}
+.spacer {
+  flex: 1;
+}
+.basis {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+  margin: 12px 16px;
+}
+.table-scroll {
+  position: relative;
+  overflow: auto;
+  border: 1px solid var(--tx-border-default);
+  border-radius: 6px;
+  background: var(--tx-surface-1);
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--tx-color-primary);
+  outline-offset: 2px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--tx-border-default);
+}
+thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tx-text-muted);
+  background: var(--tx-surface-2);
+}
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+tbody th {
+  font-weight: 600;
+}
+small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--tx-text-muted);
+  margin-top: 4px;
+}
+.percentage {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.result-status {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.issue {
+  color: var(--tx-color-warning);
+}
+.empty {
+  padding: 48px;
+  text-align: center;
+  color: var(--tx-text-muted);
+}
+.error {
+  color: var(--tx-state-fault-text);
+}
+
+.result-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+.result-toolbar .basis {
+  margin: 0;
+}
+.display-switch {
+  display: inline-flex;
+  border: 1px solid var(--tx-border-default);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.display-switch button {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 0;
+  color: var(--tx-text-muted);
+  background: var(--tx-surface-1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.display-switch button[aria-pressed='true'] {
+  background: var(--tx-surface-selected);
+  color: var(--tx-color-link);
+  font-weight: 600;
+}
+.display-switch button:focus-visible {
+  outline: 2px solid var(--tx-border-focus);
+  outline-offset: -2px;
+}
+.display-switch i {
+  margin-right: 5px;
+}
+.metric-field {
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .comparison-toolbar {
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .comparison-toolbar .spacer {
+    display: none;
+  }
+  .result-toolbar .basis {
+    width: 100%;
+  }
+}
+
+.table-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--tx-surface-1);
+  border-right: 1px solid var(--tx-border-default);
+}
+.table-scroll thead th:first-child {
+  background: var(--tx-surface-2);
+  z-index: 2;
+}
+.table-scroll th:not(:first-child),
+.table-scroll td:not(:last-child) {
+  font-variant-numeric: tabular-nums;
+}
+.table-scroll tbody th:first-child {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

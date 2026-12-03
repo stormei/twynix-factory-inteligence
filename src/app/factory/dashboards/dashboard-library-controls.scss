@@ -1,0 +1,26 @@
+:host {
+  display: contents;
+}
+.library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.library-toolbar twx-picker-search {
+  width: min(360px, 100%);
+}
+i {
+  font-size: 13px;
+  margin-right: 6px;
+}
+.active-filter {
+  color: var(--tx-color-link);
+  background: var(--tx-surface-selected);
+}
+@media (max-width: 600px) {
+  .library-toolbar twx-picker-search {
+    flex: 1 1 220px;
+  }
+}

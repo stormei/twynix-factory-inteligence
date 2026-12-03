@@ -1,0 +1,38 @@
+.asset-display {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  background: var(--tx-app-background);
+  color: var(--tx-text-default);
+  .page-heading {
+    position: sticky;
+    top: -20px;
+    z-index: 2;
+    padding: 16px 0;
+    background: var(--tx-app-background);
+    border-bottom: 1px solid var(--tx-border-muted);
+  }
+  .asset-navigation[hidden] {
+    display: none;
+  }
+  .display-dashboard-name {
+    color: var(--tx-text-muted);
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  .asset-display {
+    padding: 12px;
+    .page-heading {
+      top: -12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+  .display-dashboard-name {
+    display: none;
+  }
+}

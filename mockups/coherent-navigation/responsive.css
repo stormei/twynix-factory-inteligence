@@ -1,0 +1,366 @@
+@media (min-width: 1450px) {
+  .asset-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .asset-tile {
+    min-height: 225px;
+  }
+  .tile-state {
+    font-size: 30px;
+  }
+  .asset-tile header strong {
+    font-size: 18px;
+  }
+  .asset-tile footer {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1000px) {
+  .brand {
+    width: 174px;
+  }
+  .topbar {
+    gap: 12px;
+    padding: 0 18px;
+  }
+  .nav-item {
+    padding: 0 12px;
+  }
+  .account-label {
+    display: none;
+  }
+  .utilities {
+    gap: 14px;
+  }
+  .account {
+    padding-left: 14px;
+  }
+  .asset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .canvas-toolbar {
+    flex-wrap: wrap;
+  }
+  .canvas-toolbar > span {
+    margin-left: 0;
+  }
+  .inline-field {
+    flex: 1;
+  }
+  .reading > strong {
+    font-size: 28px;
+  }
+  .report-controls label {
+    min-width: 0;
+  }
+}
+@media (max-width: 650px) {
+  .topbar {
+    height: 106px;
+    flex-wrap: wrap;
+    align-content: space-between;
+    padding: 12px 16px 0;
+    gap: 0;
+  }
+  .brand {
+    width: auto;
+    flex: 1;
+    border: 0;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 30px;
+    font-size: 9px;
+  }
+  .brand small {
+    font-size: 9px;
+  }
+  .utilities {
+    order: 1;
+    gap: 14px;
+  }
+  .configure-link {
+    font-size: 11px;
+  }
+  .account {
+    padding: 0;
+    border: 0;
+    min-height: 30px;
+  }
+  .account > span:last-child {
+    display: none;
+  }
+  .topbar nav {
+    order: 2;
+    width: 100%;
+    height: 44px;
+    gap: 24px;
+  }
+  .nav-item {
+    padding: 0;
+    font-size: 12px;
+  }
+  .topbar .avatar {
+    width: 25px;
+    height: 25px;
+  }
+  main {
+    padding: 24px 16px 60px;
+  }
+  .page-heading {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .page-heading h1,
+  .editor-heading h1,
+  .asset-title {
+    font-size: 22px;
+  }
+  .page-heading .actions {
+    gap: 6px;
+  }
+  .page-heading .actions button,
+  .page-heading .actions a {
+    font-size: 11px;
+    padding: 0 9px;
+    min-height: 32px;
+  }
+  .list-toolbar {
+    gap: 10px;
+  }
+  .list-toolbar .search {
+    width: 100%;
+  }
+  .list-toolbar > .muted {
+    display: none;
+  }
+  .search input {
+    font-size: 12px;
+  }
+  .asset-grid {
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+  .asset-tile {
+    min-height: 180px;
+  }
+  .asset-row {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .asset-row > span:nth-child(n + 3) {
+    display: none;
+  }
+  .quiet-footer {
+    font-size: 10px;
+  }
+  .breadcrumb {
+    font-size: 10px;
+    margin-bottom: 20px;
+  }
+  .asset-context {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 0;
+    font-size: 10px;
+  }
+  .section-nav {
+    gap: 23px;
+    margin-bottom: 20px;
+  }
+  .section-nav a {
+    font-size: 12px;
+  }
+  .content-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .content-heading h2 {
+    font-size: 15px;
+  }
+  .dashboard-reader,
+  .surface {
+    padding: 16px;
+  }
+  .readings {
+    grid-template-columns: 1fr;
+  }
+  .reading {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    min-height: 110px;
+    padding: 20px;
+  }
+  .reading:first-child {
+    border-left: 0;
+  }
+  .reading > strong {
+    font-size: 30px;
+  }
+  .trend {
+    height: 175px;
+  }
+  .time-axis {
+    font-size: 9px;
+  }
+  .timeline-track {
+    height: 36px;
+  }
+  .event-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .event-row a {
+    margin-left: 0;
+  }
+  .report-controls {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .report-controls label {
+    flex: 1 1 45%;
+    max-width: none;
+  }
+  .report-controls label:last-child {
+    flex-basis: 100%;
+  }
+  .report-summary {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .report-summary > strong {
+    font-size: 29px;
+  }
+  .report-summary .muted {
+    margin-left: 0;
+    width: 100%;
+  }
+  th,
+  td {
+    padding: 13px 14px;
+  }
+  .table-scroll table {
+    min-width: 520px;
+  }
+  .editor-workspace {
+    grid-template-columns: 1fr;
+    min-height: 550px;
+  }
+  .property-nav {
+    flex-direction: row;
+    overflow: auto;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 8px;
+  }
+  .property-nav a {
+    white-space: nowrap;
+    padding: 10px;
+  }
+  .editor-form {
+    padding: 22px 18px 100px;
+    min-height: 460px;
+  }
+  .save-bar {
+    padding: 16px;
+    gap: 6px;
+  }
+  .save-bar > span {
+    font-size: 10px;
+  }
+  .save-bar button {
+    font-size: 11px;
+    padding: 0 9px;
+  }
+  .canvas-toolbar {
+    padding: 12px;
+  }
+  .inline-field {
+    min-width: 100%;
+    font-size: 11px;
+  }
+  .inline-field input {
+    width: 100%;
+  }
+  .canvas-toolbar > span {
+    margin-right: auto;
+  }
+  .canvas-toolbar button {
+    font-size: 11px;
+  }
+  .canvas-preview {
+    padding: 16px;
+  }
+  .study-bar {
+    padding: 0 12px;
+    gap: 10px;
+    height: 44px;
+  }
+  .study-bar .optional {
+    display: none;
+  }
+  .study-bar > span {
+    font-size: 9px;
+  }
+  .study-bar label {
+    font-size: 0;
+  }
+  .study-bar select {
+    width: 140px;
+    font-size: 9px;
+  }
+  .study-bar button {
+    font-size: 9px;
+  }
+  .location-row {
+    padding: 18px 0;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .settings-sample dl {
+    grid-template-columns: 1fr;
+    line-height: 2;
+  }
+  .settings-sample dd {
+    margin-bottom: 16px;
+    color: var(--muted);
+  }
+  .replay {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .replay span {
+    display: none;
+  }
+  dialog {
+    padding: 20px;
+  }
+  .toast {
+    width: calc(100vw - 32px);
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.dashboard-reader .content-heading h1 {
+  margin: 0;
+  color: var(--strong);
+  font-size: 24px;
+  letter-spacing: -0.5px;
+  font-weight: 650;
+}
+
+.report-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 650px) {
+  .report-table table {
+    min-width: 460px;
+  }
+}

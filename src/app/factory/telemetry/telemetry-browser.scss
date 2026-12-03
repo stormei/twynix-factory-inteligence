@@ -1,0 +1,11 @@
+@use '../../../styles/product-design' as product;
+:host {
+  display: block;
+  color: var(--tx-text-default);
+}
+.page-head {
+  @include product.page-heading;
+}
+h1 {
+  @include product.page-title;
+}

@@ -1,0 +1,56 @@
+<header>
+  <div class="camera-heading">
+    <span class="camera-icon"><i class="fa-solid fa-video" aria-hidden="true"></i></span>
+    <h2>{{ viewer.title() }}</h2>
+  </div>
+  <button
+    class="close-button"
+    type="button"
+    aria-label="Close camera view"
+    title="Close (Esc)"
+    (click)="ref.close()"
+  >
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</header>
+<div class="large-frame" [attr.aria-busy]="viewer.loading()">
+  @if (viewer.url()) {
+    <img
+      [src]="viewer.url()"
+      [alt]="viewer.title()"
+      [style.object-fit]="viewer.imageFit()"
+      (error)="viewer.imageFailed()"
+    />
+  } @else {
+    <div class="empty-frame">
+      <i class="fa-solid fa-video" aria-hidden="true"></i>
+      <span>{{ viewer.loading() ? 'Loading snapshot…' : 'Snapshot unavailable' }}</span>
+    </div>
+  }
+</div>
+<footer>
+  <div class="snapshot-info" role="status">
+    <span class="snapshot-status" [class.warning]="viewer.error() || viewer.stale()">{{
+      viewer.status()
+    }}</span>
+    @if (viewer.error()) {
+      <span class="error-message">{{ viewer.error() }}</span>
+    } @else if (viewer.receivedAt()) {
+      <span>Received {{ viewer.receivedAt() | date: 'mediumTime' }}</span>
+    }
+  </div>
+  <div class="view-actions">
+    <button
+      type="button"
+      (click)="viewer.crop.set(!viewer.crop())"
+      [attr.aria-pressed]="viewer.imageFit() === 'cover'"
+      title="Toggle image fit"
+    >
+      <i class="fa-solid fa-crop-simple" aria-hidden="true"></i>
+      {{ viewer.imageFit() === 'contain' ? 'Fill frame' : 'Full image' }}
+    </button>
+    <button type="button" (click)="viewer.refresh()" [disabled]="viewer.loading()">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Refresh
+    </button>
+  </div>
+</footer>

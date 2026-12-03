@@ -1,0 +1,54 @@
+<div class="library-toolbar">
+  <twx-picker-search
+    label="Search dashboards"
+    placeholder="Find a dashboard…"
+    [value]="query()"
+    (valueChange)="queryChanged.emit($event)"
+  />
+  <button
+    mat-button
+    type="button"
+    [matMenuTriggerFor]="viewMenu"
+    aria-label="Dashboard view options"
+  >
+    <i class="fa-solid fa-sliders" aria-hidden="true"></i> View
+  </button>
+  <mat-menu #viewMenu="matMenu">
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="favoritesOnly()"
+      (click)="favoritesToggled.emit()"
+    >
+      <i
+        class="fa-star"
+        [class.fa-solid]="favoritesOnly()"
+        [class.fa-regular]="!favoritesOnly()"
+        aria-hidden="true"
+      ></i>
+      Favorites only
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      [disabled]="busy()"
+      (click)="refreshRequested.emit()"
+      aria-label="Refresh dashboards"
+    >
+      <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+    </button>
+  </mat-menu>
+  @if (favoritesOnly()) {
+    <button
+      mat-button
+      class="active-filter"
+      type="button"
+      aria-label="Clear favorites filter"
+      (click)="favoritesToggled.emit()"
+    >
+      <i class="fa-solid fa-star" aria-hidden="true"></i> Favorites
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  }
+</div>

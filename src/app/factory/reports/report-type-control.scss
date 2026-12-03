@@ -1,0 +1,19 @@
+@use '../../../styles/product-design' as product;
+@use './report-controls' as report;
+:host {
+  display: contents;
+  @include report.fields;
+}
+h1 {
+  @include product.page-title;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tx-text-muted);
+}
+.analysis-title {
+  min-width: 0;
+}

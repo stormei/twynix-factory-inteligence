@@ -1,0 +1,264 @@
+{
+  "ruleChain": {
+    "name": "Factory current shift availability v1 · 00000000-0000-0000-0000-000000000000",
+    "type": "CORE",
+    "root": false,
+    "debugMode": false,
+    "additionalInfo": {
+      "description": "Elapsed current-shift availability: fixed bounded integrator, calendar windows, checkpoint and replay."
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "name": "Every minute",
+        "type": "org.thingsboard.rule.engine.debug.TbMsgGeneratorNode",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "return {\n    msg: { runTs: new Date().getTime(), maxSampleAgeSeconds: 300 },\n    metadata: {},\n    msgType: \"FACTORY_AVAILABILITY_TICK\"\n};\n",
+          "jsScript": "",
+          "msgCount": 0,
+          "periodInSeconds": 60,
+          "originatorId": "00000000-0000-0000-0000-000000000000",
+          "originatorType": "ASSET"
+        },
+        "configurationVersion": 0,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 50,
+          "layoutY": 100
+        }
+      },
+      {
+        "name": "Calendar and checkpoint",
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "configuration": {
+          "serverAttributeNames": [
+            "productionCalendar"
+          ],
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [],
+          "latestTsKeyNames": [
+            "currentShiftAvailability"
+          ],
+          "tellFailureIfAbsent": false,
+          "fetchTo": "METADATA",
+          "getLatestValueWithTs": false
+        },
+        "configurationVersion": 1,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 310,
+          "layoutY": 100
+        }
+      },
+      {
+        "name": "Prepare next batch",
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "function minimum(a, b) { return a < b ? a : b; }\nfunction maximum(a, b) { return a > b ? a : b; }\n// Factory availability v1. Runtime schedule resolution stays in ThingsBoard.\nfunction plusDay(day, delta) {\n    return new Date(new Date(day + \"T00:00:00Z\").getTime() + delta * 86400000).toISOString().substring(0, 10);\n}\nfunction boundary(day, time, zone) {\n    if (time == \"24:00\") { day = plusDay(day, 1); time = \"00:00\"; }\n    return new Date(day + \" \" + time, \"yyyy-MM-dd HH:mm\", \"en\", zone).getTime();\n}\nfunction revisionOn(calendar, day) {\n    var selected = null;\n    foreach (revision : calendar.revisions) {\n        if (revision.effectiveFrom.compareTo(day) <= 0 &&\n            (selected == null || revision.effectiveFrom.compareTo(selected.effectiveFrom) > 0)) selected = revision;\n    }\n    return selected;\n}\nfunction exceptionOn(revision, day) {\n    foreach (exception : revision.exceptions) { if (exception.date == day) return exception; }\n    return null;\n}\nfunction minutes(time) {\n    return parseInt(time.substring(0, 2)) * 60 + parseInt(time.substring(3, 5));\n}\nfunction dayWindows(calendar, day, zone) {\nvar current = revisionOn(calendar,day);\nif (current == null) return [];\nvar start = boundary(day,\"00:00\",zone);\nvar end = boundary(plusDay(day,1),\"00:00\",zone);\nvar windows = [];\nvar todayException = exceptionOn(current, day);\nif (todayException != null) {\n    foreach (window : todayException.windows) windows.add({start: boundary(day, window.start, zone), end: boundary(day, window.end, zone)});\n} else {\n    foreach (origin : [plusDay(day, -1), day]) {\n        var revision = revisionOn(calendar, origin);\n        if (revision != null && exceptionOn(revision, origin) == null) {\n        var weekday = new Date(origin + \"T00:00:00Z\").getUTCDay();\n        if (weekday == 0) weekday = 7;\n        foreach (shift : revision.shifts) {\n            if (shift.days.contains(weekday)) {\n            var overnight = minutes(shift.end) < minutes(shift.start);\n            var stopDay = overnight ? plusDay(origin, 1) : origin;\n            var pieces = [{start: boundary(origin, shift.start, zone), end: boundary(stopDay, shift.end, zone)}];\n            foreach (pause : shift.breaks) {\n                var pauseDay = overnight && minutes(pause.start) < minutes(shift.start) ? plusDay(origin, 1) : origin;\n                var pauseStopDay = overnight && minutes(pause.end) < minutes(shift.start) ? plusDay(origin, 1) : origin;\n                var pauseStart = boundary(pauseDay, pause.start, zone);\n                var pauseEnd = boundary(pauseStopDay, pause.end, zone);\n                var remaining = [];\n                foreach (piece : pieces) {\n                    if (pauseEnd <= piece.start || pauseStart >= piece.end) remaining.add(piece);\n                    else {\n                        if (pauseStart > piece.start) remaining.add({start: piece.start, end: pauseStart});\n                        if (pauseEnd < piece.end) remaining.add({start: pauseEnd, end: piece.end});\n                    }\n                }\n                pieces = remaining;\n            }\n            foreach (piece : pieces) windows.add(piece);\n            }\n        }\n        }\n    }\n}\nvar clipped = [];\nforeach (window : windows) {\n    var a = maximum(start, window.start); var b = minimum(end, window.end);\n    if (b > a) clipped.add({start: a, end: b});\n}\nreturn clipped;\n}\nvar calendar = JSON.parse(metadata.ss_productionCalendar);\nif (calendar.schemaVersion != 1 || calendar.revisions.size() == 0) return {msg:{error:\"No valid production calendar.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\nvar now = msg.runTs;\nif (now == null) now = new Date().getTime();\nvar age = msg.maxSampleAgeSeconds;\nif (age == null || age < 1 || age > 3600) return {msg:{error:\"Invalid sample validity.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\nvar zone = calendar.revisions[calendar.revisions.size()-1].timezone;\nforeach(revision:calendar.revisions) { if(revision.timezone != zone) return {msg:{error:\"Timezone migration needs review.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"}; }\nvar today = new Date(now).toLocaleString(\"en\",JSON.stringify({timeZone:zone,pattern:\"yyyy-MM-dd\"}));\nvar prior = null;\nif(metadata.currentShiftAvailability != null && metadata.currentShiftAvailability.length()>0) prior = JSON.parse(metadata.currentShiftAvailability);\nvar selected = null;\n foreach(origin:[plusDay(today,-1),today]) {\n  var revision=revisionOn(calendar,origin);\n  if(revision != null) {\n  var weekday=new Date(origin+\"T00:00:00Z\").getUTCDay();if(weekday==0)weekday=7;\n  foreach(shift:revision.shifts){\n   if(shift.days.contains(weekday)) {\n   var start=boundary(origin,shift.start,zone);\n   var stopDay=minutes(shift.end)<minutes(shift.start)?plusDay(origin,1):origin;\n   var end=boundary(stopDay,shift.end,zone);\n   if(start<=now && end>now)selected={origin:origin,start:start,end:now,shiftEnd:end,shift:shift,revision:revision};\n   }\n  }\n  }\n }\n if(selected == null) return {msg:{},metadata:metadata,msgType:\"FACTORY_REPORT_WAIT\"};\nvar day=selected.origin;\nvar start=selected.start;\nvar end=selected.end;\nvar windows=dayWindows(calendar,day,zone);\nif(end>boundary(plusDay(day,1),\"00:00\",zone)) {\n    foreach(window:dayWindows(calendar,plusDay(day,1),zone)) windows.add(window);\n}\nvar clipped=[];\nforeach(window:windows) {\n    var a=maximum(start,window.start);var b=minimum(end,window.end);\n    if(b>a) clipped.add({start:a,end:b});\n}\nfor(var i=0;i<clipped.size();i++) { for(var j=i+1;j<clipped.size();j++) { if(clipped[j].start<clipped[i].start) {var swap=clipped[i];clipped[i]=clipped[j];clipped[j]=swap;} } }\nvar planned = 0L; var previousEnd = 0 - 1;\nforeach(window:clipped) {\n    if(window.start<previousEnd) return {msg:{error:\"Overlapping schedule windows.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\n    planned+=window.end-window.start;previousEnd=window.end;\n}\nmsg={schemaVersion:1,periodId:day,periodStart:start,periodEnd:end,calendarRevision:selected.revision.id,timezone:zone,\nwindows:clipped,plannedMs:planned,maxSampleAgeMs:age*1000,calculatedAt:now,\nshiftId:selected.shift.id,shiftName:selected.shift.name,shiftEnd:selected.shiftEnd,\ncomparisonBasis:JSON.stringify({shift:selected.shift,timezone:zone,maxSampleAgeSeconds:age,calculationVersion:2,currentShiftVersion:1,calendar:calendar})};\n// V2 freezes a prefix and replays the recent tail on each tick.\nvar grace = 300000;\nvar checkpoint = null;\nvar encoded = prior != null && prior.shiftId == selected.shift.id ? metadata.currentShiftAvailability : \"\";\nif (encoded != null && encoded.length() > 0) {\n    var prior = JSON.parse(encoded);\n    if (prior.checkpoint != null) {\n        var candidate = prior.checkpoint;\n        if (candidate.calculationVersion == 2 && candidate.periodId == day &&\n            candidate.calendarFingerprint == metadata.ss_productionCalendar &&\n            candidate.maxSampleAgeMs == age * 1000 && candidate.latenessMs == grace &&\n            candidate.cursorTs >= start && candidate.cursorTs <= end) checkpoint = candidate;\n    }\n}\nif (checkpoint == null) {\n    checkpoint = {\n        calculationVersion: 2, periodId: day, calendarFingerprint: metadata.ss_productionCalendar,\n        maxSampleAgeMs: age * 1000, latenessMs: grace, cursorTs: start,\n        stateMs: {RUNNING: 0, IDLE: 0, STOPPED: 0, SETUP: 0, FAULT: 0},\n        observations: 0, batches: 0\n    };\n}\nmsg.checkpoint = checkpoint;\nmsg.freezeTs = maximum(start, end - grace);\nmetadata.fromTs = \"\" + checkpoint.cursorTs;\nif (checkpoint.batches == 0) metadata.fromTs = \"\" + (start - age * 1000);\nmetadata.toTs = \"\" + end;\nmetadata.machineState = \"[]\";\nreturn {msg: msg, metadata: metadata, msgType: \"FACTORY_AVAILABILITY_QUERY\"};\n",
+          "jsScript": ""
+        },
+        "configurationVersion": 0,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 570,
+          "layoutY": 100
+        }
+      },
+      {
+        "name": "Calendar valid",
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "if(msgType == \"FACTORY_REPORT_WAIT\") return [\"Wait\"];\nif (msgType == \"FACTORY_AVAILABILITY_QUERY\") return [\"Query\"];\nreturn [\"Error\"];\n",
+          "jsScript": ""
+        },
+        "configurationVersion": 0,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 830,
+          "layoutY": 100
+        }
+      },
+      {
+        "name": "New state observations",
+        "type": "org.thingsboard.rule.engine.metadata.TbGetTelemetryNode",
+        "configuration": {
+          "latestTsKeyNames": [
+            "machineState"
+          ],
+          "fetchMode": "ALL",
+          "useMetadataIntervalPatterns": true,
+          "startIntervalPattern": "${fromTs}",
+          "endIntervalPattern": "${toTs}",
+          "startInterval": 1,
+          "startIntervalTimeUnit": "DAYS",
+          "endInterval": 0,
+          "endIntervalTimeUnit": "SECONDS",
+          "orderBy": "ASC",
+          "aggregation": "NONE",
+          "limit": 1000
+        },
+        "configurationVersion": 2,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 50,
+          "layoutY": 360
+        }
+      },
+      {
+        "name": "Calculate and checkpoint",
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "function minimum(a,b) { return a < b ? a : b; }\nfunction maximum(a,b) { return a > b ? a : b; }\nfunction planned(windows, from, to) {\n    var total = 0L;\n    foreach (window : windows) total += maximum(0L, minimum(to,window.end)-maximum(from,window.start));\n    return total;\n}\nfunction add(result, observation, from, nextTs, windows, age) {\n    if (observation == null) return;\n    var state = observation.value;\n    if (state != \"RUNNING\" && state != \"IDLE\" && state != \"STOPPED\" && state != \"SETUP\" && state != \"FAULT\") return;\n    var a = maximum(from,observation.ts);\n    var b = minimum(nextTs,observation.ts+age);\n    if (b > a) result.stateMs[state] += planned(windows,a,b);\n}\nfunction evaluate(report, rows, untilTs) {\n    var ledger = {stateMs: JSON.parse(JSON.stringify(report.checkpoint.stateMs))};\n    var previous = report.checkpoint.lastPoint;\n    var anchor = previous;\n    foreach (row : rows) {\n        add(ledger,previous,report.checkpoint.cursorTs,minimum(untilTs,row.ts),report.windows,report.maxSampleAgeMs);\n        previous = row;\n        if (row.ts <= untilTs) anchor = row;\n    }\n    add(ledger,previous,report.checkpoint.cursorTs,untilTs,report.windows,report.maxSampleAgeMs);\n    var result = ledger;\n    if (anchor != null) result.lastPoint = anchor;\n    return result;\n}\nvar rows = JSON.parse(metadata.machineState);\nvar previousTs = -1L;\nforeach (row : rows) {\n    if (row.ts > msg.periodEnd || row.ts < parseLong(metadata.fromTs)) return {msg:{error:\"Invalid history batch boundary.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\n    if (row.ts <= previousTs) return {msg:{error:\"History must have unique ascending timestamps.\"},metadata:metadata,msgType:\"FACTORY_AVAILABILITY_ERROR\"};\n    previousTs = row.ts;\n}\nvar limited = rows.size() == 1000 && previousTs < msg.periodEnd;\nvar computedThrough = msg.periodEnd;\nif (limited) computedThrough = maximum(msg.checkpoint.cursorTs,previousTs);\nvar freeze = maximum(msg.checkpoint.cursorTs,minimum(msg.freezeTs,computedThrough));\nvar frozen = evaluate(msg,rows,freeze);\nvar current = evaluate(msg,rows,computedThrough);\nvar checkpoint = msg.checkpoint;\ncheckpoint.cursorTs = freeze;\ncheckpoint.stateMs = frozen.stateMs;\ncheckpoint.batches += 1;\nvar added = 0;\nforeach (row : rows) { if (row.ts <= freeze) added += 1; }\ncheckpoint.observations += added;\nif (frozen.lastPoint != null) checkpoint.lastPoint = frozen.lastPoint;\nvar states = {};\nvar known = 0L;\nforeach (state : [\"RUNNING\",\"IDLE\",\"STOPPED\",\"SETUP\",\"FAULT\"]) {\n    states[state] = current.stateMs[state] / 1000.0;\n    known += current.stateMs[state];\n}\nvar processedPlanned = planned(msg.windows,msg.periodStart,computedThrough);\nvar pending = maximum(0L,msg.plannedMs-processedPlanned);\nvar unknown = maximum(0L,processedPlanned-known);\nvar status = \"COMPLETE\";\nif (limited) status = \"CATCHING_UP\";\nelse if (msg.plannedMs == 0) status = \"NO_PLANNED_TIME\";\nelse if (unknown > 0) status = \"INCOMPLETE\";\nvar summary = {\n    schemaVersion:1,calculationVersion:2,periodId:msg.periodId,periodStart:msg.periodStart,periodEnd:msg.periodEnd,\n    calendarRevision:msg.calendarRevision,timezone:msg.timezone,\n    scheduledSeconds:msg.plannedMs/1000.0,uptimeSeconds:current.stateMs.RUNNING/1000.0,\n    downtimeSeconds:(known-current.stateMs.RUNNING)/1000.0,unknownSeconds:unknown/1000.0,pendingSeconds:pending/1000.0,\n    stateSeconds:states,status:status,availabilityValid:false,calculatedAt:msg.calculatedAt,\n    computedThrough:computedThrough,observationsInBatch:rows.size(),maxSampleAgeSeconds:msg.maxSampleAgeMs/1000,\n    latenessSeconds:checkpoint.latenessMs/1000,checkpoint:checkpoint\n};\nif (msg.plannedMs > 0) summary.coveragePercent = 100.0*known/msg.plannedMs;\nif (status == \"COMPLETE\") {summary.availabilityPercent = 100.0*current.stateMs.RUNNING/msg.plannedMs;summary.availabilityValid = true;}\n// Publish scalar reporting keys from this same result, retaining the checkpoint.\n// All values share the tick timestamp. Consumers must check validity and timestamp\n// because an omitted percentage can leave an older value in latest telemetry.\nvar values = {\n    availabilitySummary:summary,\n    scheduledSeconds:summary.scheduledSeconds,uptimeSeconds:summary.uptimeSeconds,\n    downtimeSeconds:summary.downtimeSeconds,unknownSeconds:summary.unknownSeconds,\n    pendingSeconds:summary.pendingSeconds,availabilityValid:summary.availabilityValid,\n    availabilityStatus:summary.status,\n    runningSeconds:states.RUNNING,idleSeconds:states.IDLE,stoppedSeconds:states.STOPPED,\n    setupSeconds:states.SETUP,faultSeconds:states.FAULT,\n    calculatedAt:summary.calculatedAt,computedThrough:summary.computedThrough,\n    availabilityPeriodId:summary.periodId,availabilityPeriodStart:summary.periodStart,\n    availabilityPeriodEnd:summary.periodEnd,availabilityCalendarRevision:summary.calendarRevision,\n    availabilityTimezone:summary.timezone\n};\nif (msg.plannedMs > 0) values.coveragePercent = summary.coveragePercent;\nif (summary.availabilityValid) values.availabilityPercent = summary.availabilityPercent;\nsummary.currentShiftVersion = 1;\n summary.shiftId=msg.shiftId; summary.shiftName=msg.shiftName; summary.shiftEnd=msg.shiftEnd;\n var shiftValues={currentShiftAvailability:summary,currentShiftScheduledSeconds:summary.scheduledSeconds,currentShiftUptimeSeconds:summary.uptimeSeconds,currentShiftDowntimeSeconds:summary.downtimeSeconds,currentShiftUnknownSeconds:summary.unknownSeconds,currentShiftAvailabilityValid:summary.availabilityValid};\n if(summary.availabilityValid)shiftValues.currentShiftAvailabilityPercent=summary.availabilityPercent;\n return {msg:{ts:msg.calculatedAt,values:shiftValues},metadata:{},msgType:\"POST_TELEMETRY_REQUEST\"};\n",
+          "jsScript": ""
+        },
+        "configurationVersion": 0,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 310,
+          "layoutY": 360
+        }
+      },
+      {
+        "name": "Result valid",
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "if (msgType == \"POST_TELEMETRY_REQUEST\") return [\"Done\"];\nreturn [\"Error\"];\n",
+          "jsScript": ""
+        },
+        "configurationVersion": 0,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 570,
+          "layoutY": 360
+        }
+      },
+      {
+        "name": "Save result and checkpoint",
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "configurationVersion": 1,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 830,
+          "layoutY": 360
+        }
+      },
+      {
+        "name": "Calculation failure",
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "return \"Factory availability: \" + JSON.stringify(msg);",
+          "jsScript": ""
+        },
+        "configurationVersion": 0,
+        "debugMode": false,
+        "additionalInfo": {
+          "layoutX": 830,
+          "layoutY": 600
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 2,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 3,
+        "toIndex": 4,
+        "type": "Query"
+      },
+      {
+        "fromIndex": 4,
+        "toIndex": 5,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 6,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "Done"
+      },
+      {
+        "fromIndex": 3,
+        "toIndex": 8,
+        "type": "Error"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 8,
+        "type": "Error"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 3,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 4,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 8,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 8,
+        "type": "Failure"
+      }
+    ],
+    "ruleChainConnections": []
+  }
+}

@@ -1,0 +1,48 @@
+<header class="page-heading">
+  <h1>Sites & areas</h1>
+  <div class="heading-actions">
+    <a mat-button routerLink="/configure">Configure assets</a>
+    <button mat-icon-button aria-label="Refresh locations" (click)="load()" [disabled]="busy()">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+    </button>
+    @if (access.canConfigure() && access.canCreateAssets()) {
+      @if (canAddArea() && (!current() || current()?.type === 'MACHINE')) {
+        <button mat-stroked-button (click)="create('AREA')" [disabled]="busy()">New area</button>
+      }
+      <button mat-flat-button (click)="create('FACTORY')" [disabled]="busy()">New site</button>
+    }
+  </div>
+</header>
+@if (busy()) {
+  <p role="status">Loading locations…</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }} <button mat-button (click)="load()">Retry</button></p>
+}
+@if (forest().conflicts.length) {
+  <p role="alert">Some containment relations conflict. Review placement before moving equipment.</p>
+}
+<twx-asset-workspace class="organization-workspace" navigationLabel="Locations">
+  <factory-organization-tree
+    asset-navigation
+    [roots]="forest().roots"
+    [selected]="selected()"
+    (selectedChanged)="selected.set($event)"
+  />
+  <factory-organization-contents
+    [current]="current()"
+    [selected]="selected()"
+    [contents]="contents()"
+    [unassigned]="unassigned()"
+    [machineCount]="machineCount()"
+    [noAssets]="!hierarchy().assets.length"
+    [busy]="busy()"
+    [error]="error()"
+    [canConfigure]="access.canConfigure()"
+    [canCreateAssets]="access.canCreateAssets()"
+    (selectedChanged)="selected.set($event)"
+    (areaRequested)="create('AREA')"
+    (editRequested)="edit($event)"
+    (moveRequested)="move($event)"
+  />
+</twx-asset-workspace>

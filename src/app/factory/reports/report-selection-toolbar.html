@@ -1,0 +1,99 @@
+<header class="analysis-header" aria-label="Report selection">
+  <ng-container [ngTemplateOutlet]="reportTypeControl()" />
+  @if (view() !== 'comparison') {
+    <div class="scope-control asset-control">
+      <span>Asset</span>
+      <button
+        type="button"
+        class="scope-picker"
+        (click)="assetRequested.emit()"
+        [disabled]="!ready() || !assetCount()"
+        aria-haspopup="dialog"
+        [attr.aria-label]="'Report asset: ' + (assetName() || 'Select asset')"
+        [title]="assetName()"
+      >
+        <span>{{ assetName() || 'Select asset' }}</span
+        ><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+      </button>
+    </div>
+    <label class="scope-control"
+      ><span>Completed days</span
+      ><select
+        matNativeControl
+        [ngModel]="period()"
+        (ngModelChange)="periodChanged.emit($event)"
+        [disabled]="!ready()"
+        aria-label="Report period"
+      >
+        <option [ngValue]="7">Last 7 days</option>
+        <option [ngValue]="31">Last 31 days</option>
+      </select></label
+    >
+  }
+  @if (view() !== 'comparison') {
+    <div class="analysis-actions">
+      <button
+        mat-icon-button
+        type="button"
+        [matMenuTriggerFor]="analysisActions"
+        aria-label="Report actions"
+        title="Report actions"
+      >
+        <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+      </button>
+      <mat-menu #analysisActions="matMenu">
+        <button mat-menu-item (click)="refreshRequested.emit()" [disabled]="busy()">Refresh</button>
+        @if (assetId() && view() !== 'comparison') {
+          <a
+            mat-menu-item
+            [routerLink]="['/machines', assetId()]"
+            [queryParams]="{ reportReturn: reportReturnUrl() || null }"
+            >Open asset</a
+          >
+        }
+        @if (hasOrganization()) {
+          <button
+            mat-menu-item
+            [attr.aria-expanded]="filtersOpen()"
+            aria-controls="report-filters"
+            (click)="filtersToggled.emit()"
+          >
+            External identifiers
+          </button>
+        }
+        @if (canConfigure()) {
+          <a mat-menu-item routerLink="/configuration" [queryParams]="{ section: 'reports' }">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i> PDF template
+          </a>
+        }
+      </mat-menu>
+      @if (!insights() && view() === 'daily') {
+        <div class="export-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            [matMenuTriggerFor]="reportExport"
+            [disabled]="!reportCount() || busy() || exporting()"
+          >
+            <i class="fa-solid fa-download" aria-hidden="true"></i>
+            {{ exporting() ? 'Preparing export…' : 'Export' }}
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <mat-menu #reportExport="matMenu">
+            <button
+              mat-menu-item
+              type="button"
+              (click)="pdfRequested.emit()"
+              [disabled]="exporting()"
+            >
+              <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF report
+            </button>
+            <button mat-menu-item type="button" (click)="csvRequested.emit()">
+              <i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV data
+            </button>
+          </mat-menu>
+        </div>
+      }
+    </div>
+  }
+</header>

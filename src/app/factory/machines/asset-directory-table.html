@@ -1,0 +1,116 @@
+<div class="machine-list twx-table-shell" aria-label="Assets">
+  <div class="machine-list-heading">
+    <button
+      mat-button
+      type="button"
+      class="sort-heading"
+      (click)="sortToggled.emit()"
+      [attr.aria-label]="
+        sortDescending() ? 'Sort assets by name A to Z' : 'Sort assets by name Z to A'
+      "
+      [attr.title]="sortDescending() ? 'Name Z–A' : 'Name A–Z'"
+    >
+      Asset
+      <i
+        class="fa-solid"
+        [class.fa-arrow-up]="!sortDescending()"
+        [class.fa-arrow-down]="sortDescending()"
+        aria-hidden="true"
+      ></i></button
+    ><span>Current state</span><span>Source update</span><span></span><span></span>
+  </div>
+  @for (machine of machines(); track machine.id) {
+    <div class="machine-row">
+      <a
+        class="machine-row-link"
+        [attr.title]="
+          displayName(machine) + (embedded() ? ' · Configure asset' : ' · Open selected dashboard')
+        "
+        [routerLink]="embedded() ? ['/machines', machine.id, 'edit'] : ['/machines', machine.id]"
+        [queryParams]="embedded() ? editorQuery() : null"
+      >
+        <span class="machine-identity"
+          ><span class="machine-mark" aria-hidden="true"><i class="fa-solid fa-industry"></i></span
+          ><span class="machine-name"
+            >{{ displayName(machine) }}
+            @if (machine.label && machine.label !== machine.name) {
+              <small>{{ machine.name }}</small>
+            }
+          </span></span
+        >
+        <span class="machine-status"
+          ><factory-state-badge [value]="stateLabel(machine)" />
+          @if (freshnessLabel(machine); as freshness) {
+            <small class="reading-freshness">{{ freshness }}</small>
+          }
+        </span>
+        <span class="machine-updated">
+          @if (stateTimestamp(machine); as timestamp) {
+            <time
+              [attr.datetime]="timestamp | date: 'yyyy-MM-ddTHH:mm:ssZZZZZ'"
+              [attr.title]="timestamp | date: 'medium'"
+              >{{ timestamp | date: 'MMM d, HH:mm:ss' }}</time
+            >
+          } @else {
+            <span class="unknown-time">—</span>
+          }
+        </span>
+        <span class="row-arrow" aria-hidden="true" title="Open selected dashboard"
+          ><i class="fa-solid fa-arrow-right"></i
+        ></span>
+      </a>
+      @if (canEngineerAssets() || canDeleteAssets()) {
+        <button
+          mat-icon-button
+          class="machine-actions-trigger"
+          type="button"
+          [matMenuTriggerFor]="machineActions"
+          (menuOpened)="actionsOpened.emit(machine.id)"
+          [attr.aria-label]="'Actions for ' + displayName(machine)"
+          title="Asset actions"
+        >
+          <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+        </button>
+        <mat-menu #machineActions="matMenu">
+          @if (actionChecks()[machine.id]) {
+            <button mat-menu-item disabled>Checking configuration access…</button>
+          }
+          @if (editableAssets()[machine.id]) {
+            <a
+              mat-menu-item
+              [routerLink]="['/machines', machine.id, 'edit']"
+              [queryParams]="editorQuery()"
+            >
+              <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Configure asset</span>
+            </a>
+          }
+
+          @if (canConfigure() && editableAssets()[machine.id]) {
+            <button mat-menu-item type="button" (click)="moveRequested.emit(machine.id)">
+              <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Move to location
+            </button>
+          }
+          <button mat-menu-item type="button" (click)="exportRequested.emit(machine.id)">
+            <i class="fa-solid fa-download" aria-hidden="true"></i> Export template
+          </button>
+          @if (canCreateAssets()) {
+            <button mat-menu-item type="button" (click)="templateRequested.emit(machine.id)">
+              <i class="fa-solid fa-copy" aria-hidden="true"></i> Save as template
+            </button>
+          }
+          @if (canDeleteAssets()) {
+            <div class="machine-menu-divider" role="separator"></div>
+            <button
+              mat-menu-item
+              type="button"
+              class="twx-menu-item--danger"
+              (click)="deleteRequested.emit(machine)"
+            >
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span>
+            </button>
+          }
+        </mat-menu>
+      }
+    </div>
+  }
+</div>

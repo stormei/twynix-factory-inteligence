@@ -1,0 +1,73 @@
+<section class="editor-section">
+  <header class="measurement-heading">
+    <h2>Attributes</h2>
+    <button mat-stroked-button type="button" [disabled]="saving()" (click)="add.emit()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> Add attribute
+    </button>
+  </header>
+  @if (error()) {
+    <div class="field-error" role="alert">{{ error() }}</div>
+  }
+  @if (entries().length) {
+    <div class="attribute-list">
+      <div class="attribute-row attribute-heading">
+        <span>Key</span><span>Type</span><span>Value</span><span></span>
+      </div>
+      @for (entry of entries(); track entry[0]) {
+        <div
+          class="attribute-row"
+          [id]="'property-attribute:' + entry[0]"
+          [class.property-selected]="selectedId() === 'attribute:' + entry[0]"
+        >
+          <strong>{{ entry[0] }}</strong
+          ><span class="type-chip">{{
+            valueType(entry[1]) === 'string'
+              ? 'Text'
+              : valueType(entry[1]) === 'number'
+                ? 'Number'
+                : 'Boolean'
+          }}</span>
+          @if (valueType(entry[1]) === 'boolean') {
+            <select
+              matNativeControl
+              class="twx-input"
+              [attr.aria-label]="entry[0] + ' value'"
+              [value]="entry[1]"
+              [disabled]="saving()"
+              (change)="changed.emit({ key: entry[0], previous: entry[1], event: $event })"
+            >
+              <option value="false">No</option>
+              <option value="true">Yes</option>
+            </select>
+          } @else {
+            <input
+              matInput
+              class="twx-input"
+              [attr.aria-label]="entry[0] + ' value'"
+              [type]="valueType(entry[1]) === 'number' ? 'number' : 'text'"
+              step="any"
+              [value]="entry[1]"
+              [disabled]="saving()"
+              (change)="changed.emit({ key: entry[0], previous: entry[1], event: $event })"
+            />
+          }
+          <button
+            class="remove-measurement"
+            type="button"
+            [disabled]="saving()"
+            [attr.aria-label]="'Remove ' + entry[0]"
+            (click)="remove.emit(entry[0])"
+          >
+            <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="attributes-empty">
+      <i class="fa-solid fa-tags" aria-hidden="true"></i>
+      <strong>No attributes yet</strong>
+      <button mat-button type="button" (click)="add.emit()">Add first attribute</button>
+    </div>
+  }
+</section>

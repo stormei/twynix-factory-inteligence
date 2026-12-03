@@ -1,0 +1,172 @@
+<div class="comparison-toolbar" aria-label="Report selection">
+  <ng-container [ngTemplateOutlet]="typeControl() || null" />
+  <div class="scope-control asset-control">
+    <span>Assets</span>
+    <button
+      type="button"
+      class="scope-picker choose-assets"
+      [attr.aria-label]="'Report assets: ' + selectedIds().length + ' selected'"
+      (click)="choose()"
+      aria-haspopup="dialog"
+    >
+      <span>{{ selectedIds().length }} selected</span
+      ><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+    </button>
+  </div>
+  <label class="scope-control"
+    ><span>Completed day</span
+    ><input
+      class="twx-input"
+      type="date"
+      aria-label="Comparison completed day"
+      [(ngModel)]="day"
+      [min]="minDay"
+      [max]="maxDay"
+      (ngModelChange)="load()"
+  /></label>
+  <span class="spacer"></span>
+  <button
+    mat-button
+    type="button"
+    (click)="load()"
+    [disabled]="loading()"
+    aria-label="Refresh asset comparison"
+  >
+    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+  </button>
+  <button
+    mat-stroked-button
+    type="button"
+    [matMenuTriggerFor]="comparisonExport"
+    [disabled]="exporting() || loading() || !rows().length"
+  >
+    <i class="fa-solid fa-download" aria-hidden="true"></i>
+    {{ exporting() ? 'Preparing PDF…' : 'Export' }}
+  </button>
+  <mat-menu #comparisonExport="matMenu">
+    <button mat-menu-item type="button" (click)="exportPdf()">PDF report</button>
+    <button mat-menu-item type="button" (click)="csv()">CSV data</button>
+  </mat-menu>
+</div>
+<div class="result-toolbar">
+  <ng-content />
+  <p class="basis">Finalized results · Asset-local dates and calendars</p>
+  <span class="spacer"></span>
+  <label class="twx-field"
+    >Sort<select
+      class="twx-select"
+      [ngModel]="sort()"
+      (ngModelChange)="sort.set($event); sortChange.emit($event)"
+    >
+      <option value="name">Asset name</option>
+      <option value="availability">Highest availability</option>
+      <option value="downtime">Longest downtime</option>
+      <option value="coverage">Highest coverage</option>
+    </select></label
+  >
+  @if (display() === 'chart') {
+    <label class="metric-field"
+      ><span class="sr-only">Chart metric</span
+      ><select class="twx-select" [ngModel]="metric()" (ngModelChange)="setMetric($event)">
+        <option value="availability">Availability</option>
+        <option value="scheduledTime">Scheduled-time breakdown</option>
+      </select></label
+    >
+  }
+  <div class="display-switch" role="group" aria-label="Comparison presentation">
+    <button type="button" [attr.aria-pressed]="display() === 'chart'" (click)="setDisplay('chart')">
+      <i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Chart
+    </button>
+    <button type="button" [attr.aria-pressed]="display() === 'table'" (click)="setDisplay('table')">
+      <i class="fa-solid fa-table" aria-hidden="true"></i> Table
+    </button>
+  </div>
+</div>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (loading()) {
+  <p role="status">Loading {{ completed() }} / {{ selectedIds().length }} assets…</p>
+}
+@if (!selectedIds().length && !error()) {
+  <div class="empty">No assets in this scope</div>
+}
+@if (rows().length && display() === 'chart') {
+  <factory-comparison-chart
+    [rows]="ordered()"
+    [metric]="metric()"
+    (selected)="inspect.emit($event)"
+    (tableRequested)="setDisplay('table')"
+  />
+}
+@if (rows().length && display() === 'table') {
+  <div
+    class="table-scroll"
+    [attr.aria-busy]="loading()"
+    role="region"
+    tabindex="0"
+    aria-label="Asset comparison results, scroll horizontally for more columns"
+  >
+    <table class="twx-table">
+      <caption class="sr-only">
+        Asset availability comparison for
+        {{
+          day
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th>Asset</th>
+          <th>Availability</th>
+          <th>Scheduled</th>
+          <th>Running</th>
+          <th>Downtime</th>
+          <th>No data</th>
+          <th>Coverage</th>
+          <th><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of ordered(); track row.id) {
+          <tr>
+            <th scope="row">
+              {{ row.name }}<small>{{ row.report?.timezone || 'Timezone unavailable' }}</small>
+            </th>
+            <td>
+              @if (row.report?.availabilityValid) {
+                <strong class="percentage"
+                  >{{ row.report.availabilityPercent | number: '1.1-1' }}%</strong
+                >
+              } @else {
+                <span class="result-status" [class.issue]="row.status !== 'Not scheduled'">{{
+                  row.status
+                }}</span>
+              }
+            </td>
+            <td>{{ duration(row.report?.scheduledSeconds) }}</td>
+            <td>{{ duration(row.report?.uptimeSeconds) }}</td>
+            <td>{{ duration(row.report?.downtimeSeconds) }}</td>
+            <td>{{ duration(row.report?.unknownSeconds) }}</td>
+            <td>
+              {{
+                row.report?.coveragePercent === undefined
+                  ? '—'
+                  : (row.report.coveragePercent | number: '1.1-1') + '%'
+              }}
+            </td>
+            <td>
+              <button
+                mat-button
+                (click)="inspect.emit(row)"
+                [disabled]="!row.report || loading()"
+                [attr.aria-label]="'View daily report for ' + row.name"
+              >
+                View report <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

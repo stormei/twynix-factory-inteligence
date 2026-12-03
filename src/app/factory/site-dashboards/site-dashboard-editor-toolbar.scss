@@ -1,0 +1,17 @@
+.name-field {
+  width: min(300px, 35vw);
+}
+.default-choice {
+  font-size: 13px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.spacer {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  .name-field {
+    width: 180px;
+  }
+}

@@ -1,0 +1,63 @@
+<mat-dialog-content>
+  <div class="status-line">
+    <span [class]="'severity ' + alarm().severity">{{ alarm().severity }}</span
+    ><span>{{ status() }}</span>
+  </div>
+  @if (assetName()) {
+    <p class="asset-name">{{ assetName() }}</p>
+  }
+  <dl>
+    <div>
+      <dt>Started</dt>
+      <dd>{{ alarm().startTs | date: 'medium' }}</dd>
+    </div>
+    @if (alarm().endTs > 0) {
+      <div>
+        <dt>Last alarm event</dt>
+        <dd>{{ alarm().endTs | date: 'medium' }}</dd>
+      </div>
+    }
+    @if (alarm().ackTs) {
+      <div>
+        <dt>Acknowledged</dt>
+        <dd>{{ alarm().ackTs | date: 'medium' }}</dd>
+      </div>
+    }
+    <div>
+      <dt>Recorded</dt>
+      <dd>{{ alarm().createdTime | date: 'medium' }}</dd>
+    </div>
+  </dl>
+  @if (details().text) {
+    <section class="details">
+      <h3>Reported details</h3>
+      @if (detailRows().length) {
+        <dl>
+          @for (row of detailRows(); track $index) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+      } @else if (plainDetails()) {
+        <p class="reported-message">{{ details().text }}</p>
+      }
+      @if (!plainDetails()) {
+        <details>
+          <summary>Technical details</summary>
+          <pre>{{ details().text }}</pre>
+        </details>
+      }
+      @if (details().truncated) {
+        <p>Showing the first 32 KB of details.</p>
+      }
+    </section>
+  } @else {
+    <p class="muted">No additional details were reported.</p>
+  }
+  <details>
+    <summary>Reference</summary>
+    <code>{{ alarm().id.id }}</code>
+  </details>
+</mat-dialog-content>

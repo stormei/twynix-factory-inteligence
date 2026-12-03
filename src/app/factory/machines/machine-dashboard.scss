@@ -1,0 +1,203 @@
+@use 'sass:string';
+.asset-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.asset-kind {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+.page-heading {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.asset-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid var(--tx-border-muted);
+  margin-bottom: 20px;
+}
+.machine-view-modes {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+.machine-view-modes button,
+.machine-view-modes a {
+  flex: 0 0 auto;
+}
+.machine-view-modes button[aria-pressed='true'] {
+  background: var(--tx-surface-selected);
+  border-bottom: 2px solid var(--tx-color-link);
+  color: var(--tx-color-link);
+}
+.dashboard-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding-bottom: 8px;
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+.dashboard-select select {
+  width: 200px;
+}
+.embedded-connection {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.dashboard-live-head h2,
+.history-heading {
+  margin: 0;
+  color: var(--tx-text-default);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.dashboard-live-widget--state {
+  position: relative;
+  --state-fill: var(--tx-border-muted);
+  border-top: 3px solid var(--state-fill);
+}
+@each $state in running, idle, stopped, setup, fault {
+  .dashboard-live-widget--state[data-state='#{string.to-upper-case($state)}'] {
+    --state-fill: var(--tx-floor-#{$state}-header);
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--state-fill) 8%, var(--tx-surface-1)),
+      var(--tx-surface-1)
+    );
+  }
+}
+.dashboard-live-widget--state .dashboard-live-reading {
+  align-items: center;
+}
+.dashboard-live-widget--state .dashboard-live-time {
+  text-align: center;
+}
+.dashboard-live-time {
+  padding-top: 12px;
+  border-top: 1px solid var(--tx-border-muted);
+}
+.dashboard-live-widget--history .state-history-toolbar {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.state-history-events {
+  margin-top: 4px;
+}
+.state-history-events summary {
+  cursor: pointer;
+  color: var(--tx-text-muted);
+  font-size: 12px;
+  padding: 6px 0;
+}
+@media (max-width: 680px) {
+  .dashboard-select {
+    margin-left: 0;
+    width: 100%;
+  }
+  .dashboard-select select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.dashboard-live-widget:not(.dashboard-live-widget--history) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.dashboard-live-head {
+  flex: 0 0 auto;
+  font-weight: var(--tx-font-weight-medium);
+}
+
+.dashboard-live-reading {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 10px;
+}
+
+.dashboard-live-time {
+  flex: 0 0 auto;
+}
+
+.dashboard-grid {
+  overflow: clip;
+}
+
+.asset-heading-actions,
+.dashboard-context-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dashboard-context-actions {
+  padding-bottom: 8px;
+  gap: 4px;
+}
+.dashboard-select strong {
+  color: var(--tx-text-default);
+  font-weight: 500;
+}
+@media (max-width: 680px) {
+  .dashboard-context-actions {
+    width: 100%;
+  }
+  .asset-heading-actions {
+    gap: 8px;
+  }
+}
+
+.asset-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.asset-heading h1 {
+  max-width: min(55vw, 800px);
+}
+.asset-switcher {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.asset-switcher i {
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .asset-heading h1 {
+    max-width: calc(100vw - 90px);
+  }
+}
+
+.dashboard-fallback {
+  color: var(--tx-text-secondary);
+  font-size: 12px;
+  margin: 10px 0;
+}

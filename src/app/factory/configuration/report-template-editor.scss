@@ -1,0 +1,147 @@
+:host {
+  display: block;
+  min-width: 0;
+  padding: 28px 32px;
+}
+:host([hidden]) {
+  display: none;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+}
+h3 {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.heading p {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+  margin-top: 6px;
+}
+.builder {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 32px;
+}
+form {
+  display: grid;
+  gap: 15px;
+  align-content: start;
+}
+.twx-field {
+  min-width: 0;
+}
+small,
+.save-status {
+  font-size: 11px;
+  color: var(--tx-text-muted);
+}
+.toggle,
+.color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.toggle input {
+  accent-color: var(--tx-color-primary-strong);
+  width: 16px;
+  height: 16px;
+}
+.color {
+  justify-content: space-between;
+}
+.color input {
+  width: 46px;
+  height: 30px;
+  cursor: pointer;
+}
+.required {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.required i {
+  margin-right: 8px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--tx-border-muted);
+  padding-top: 18px;
+  margin-top: 10px;
+}
+.save-status {
+  text-align: right;
+}
+.preview {
+  position: relative;
+  min-width: 0;
+  background: var(--tx-surface-2);
+  border: 1px solid var(--tx-border-muted);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.preview header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--tx-border-muted);
+}
+.preview header span {
+  font-size: 11px;
+  color: var(--tx-text-muted);
+}
+.preview-status {
+  position: absolute;
+  top: 50px;
+  right: 12px;
+  background: var(--tx-surface-1);
+  padding: 8px;
+  font-size: 12px;
+}
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+  font-size: 13px;
+}
+.error {
+  color: var(--tx-text-danger);
+  font-size: 12px;
+}
+@media (max-width: 1150px) {
+  .builder {
+    grid-template-columns: 1fr;
+  }
+  .preview {
+    order: 1;
+  }
+}
+@media (max-width: 600px) {
+  :host {
+    padding: 20px 16px;
+  }
+  .heading {
+    align-items: start;
+    flex-direction: column;
+  }
+  .builder {
+    gap: 24px;
+  }
+}

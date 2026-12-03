@@ -1,0 +1,127 @@
+<header class="page-heading">
+  @if (embedded()) {
+    <h2>Assets</h2>
+  } @else {
+    <h1>{{ configurationMode() ? 'Configure' : 'Monitor' }}</h1>
+  }
+  <div class="heading-actions">
+    @if (access.canConfigure()) {
+      <a mat-button routerLink="/organization">Sites &amp; areas</a>
+    }
+
+    @if (connection() !== 'connected') {
+      <factory-connection-status [state]="connection()" />
+    }
+    @if (access.canCreateAssets()) {
+      <a
+        mat-flat-button
+        class="twx-button twx-button--primary"
+        routerLink="/machines/new"
+        [queryParams]="workflow.editorQuery()"
+        >New asset</a
+      >
+      <button
+        mat-icon-button
+        type="button"
+        [matMenuTriggerFor]="createOptions"
+        aria-label="More asset creation options"
+        title="Create from template"
+      >
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+      </button>
+      <mat-menu #createOptions="matMenu"
+        ><button mat-menu-item type="button" (click)="template()">
+          Create from template
+        </button></mat-menu
+      >
+    }
+  </div>
+</header>
+
+@if (loading()) {
+  <div class="state-panel" aria-live="polite">Loading assets…</div>
+} @else if (error() && machines().length === 0) {
+  <div class="state-panel state-panel--error" role="alert">
+    {{ error() }} <button mat-button type="button" (click)="retry()">Retry</button>
+  </div>
+} @else if (machines().length === 0) {
+  <div class="state-panel">
+    <h2>No assets found</h2>
+    @if (access.canCreateAssets()) {
+      <a mat-button routerLink="/machines/new" [queryParams]="workflow.editorQuery()"
+        >Create asset</a
+      >
+    }
+  </div>
+} @else {
+  @if (error()) {
+    <div class="list-warning" role="status">
+      {{ error() }} Showing last received values.
+      <button mat-button type="button" (click)="retry()">Retry</button>
+    </div>
+  }
+  <factory-asset-directory-controls
+    [compact]="configurationMode()"
+    [search]="search()"
+    [selectedState]="selectedState()"
+    [viewOptionsOpen]="viewOptionsOpen()"
+    [hasStateMonitoring]="hasStateMonitoring()"
+    [hasOrganization]="hasOrganization()"
+    [filtersActive]="filtersActive()"
+    [organizationFilterActive]="organizationFilterActive()"
+    [organizationContexts]="organizationContexts()"
+    [organizationFilter]="organizationFilter()"
+    [filteredCount]="filteredMachines().length"
+    [totalCount]="machines().length"
+    (searchChanged)="search.set($event)"
+    (stateChanged)="selectedState.set($event)"
+    (optionsToggled)="viewOptionsOpen.set(!viewOptionsOpen())"
+    (organizationChanged)="organizationFilter.set($event)"
+    (savedViewChanged)="applySavedView($event)"
+    (filtersCleared)="clearFilters()"
+  />
+  @if (filteredMachines().length === 0) {
+    <div class="state-panel state-panel--compact">
+      <h2>
+        {{
+          locations.selected() && !filtersActive()
+            ? 'No assets in this location'
+            : 'No matching assets'
+        }}
+      </h2>
+      @if (filtersActive()) {
+        <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+      }
+    </div>
+  } @else {
+    <factory-asset-directory-table
+      [machines]="filteredMachines()"
+      [embedded]="configurationMode()"
+      [now]="now()"
+      [sortDescending]="sortDescending()"
+      [editorQuery]="workflow.editorQuery()"
+      [canEngineerAssets]="access.canEngineerAssets()"
+      [canDeleteAssets]="access.canDeleteAssets()"
+      [canConfigure]="access.canConfigure()"
+      [canCreateAssets]="access.canCreateAssets()"
+      [editableAssets]="editableAssets()"
+      [actionChecks]="actionChecks()"
+      (sortToggled)="sortDescending.set(!sortDescending())"
+      (actionsOpened)="loadActions($event)"
+      (moveRequested)="locationMoves.move($event)"
+      (exportRequested)="exportTemplate($event)"
+      (templateRequested)="template($event)"
+      (deleteRequested)="requestDelete($event)"
+    />
+  }
+}
+
+@if (pendingDelete(); as machine) {
+  <factory-asset-delete-confirmation
+    [name]="displayName(machine)"
+    [deleting]="!!deletingId()"
+    [error]="deleteError()"
+    (cancelled)="cancelDelete()"
+    (confirmed)="confirmDelete()"
+  />
+}

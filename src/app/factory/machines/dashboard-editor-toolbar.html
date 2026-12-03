@@ -1,0 +1,46 @@
+<twx-editor-toolbar class="builder-toolbar" label="Dashboard editor tools">
+  <button
+    class="toolbar-tool twx-editor-tool"
+    type="button"
+    [attr.aria-pressed]="!paletteCollapsed()"
+    aria-controls="widget-library"
+    (click)="togglePalette.emit()"
+  >
+    <i class="fa-solid fa-shapes" aria-hidden="true"></i> Add widget
+  </button>
+  <button
+    class="toolbar-tool twx-editor-tool"
+    type="button"
+    (click)="undo.emit()"
+    [disabled]="!canUndo() || saving()"
+    aria-label="Undo dashboard change"
+    title="Undo · Ctrl/Cmd Z"
+  >
+    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+  </button>
+  <button
+    class="toolbar-tool twx-editor-tool"
+    type="button"
+    (click)="redo.emit()"
+    [disabled]="!canRedo() || saving()"
+    aria-label="Redo dashboard change"
+    title="Redo · Ctrl/Cmd Shift Z"
+  >
+    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+  </button>
+  <span class="toolbar-spacer"></span>
+  <span class="toolbar-preview" title="Example values; save to view live telemetry"
+    >Sample data</span
+  >
+  <span class="editor-status" role="status">{{ dirty() ? 'Unsaved changes' : 'No changes' }}</span>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    [disabled]="saving() || !dirty() || !name().trim()"
+    (click)="saveRequested.emit()"
+  >
+    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+    {{ saving() ? 'Saving…' : 'Save' }}
+  </button>
+</twx-editor-toolbar>

@@ -1,0 +1,62 @@
+<div class="transport">
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Restart replay"
+    [disabled]="loading()"
+    (click)="sought.emit(start())"
+  >
+    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Previous recorded event"
+    [disabled]="loading() || !hasPrevious()"
+    (click)="stepped.emit(-1)"
+  >
+    <i class="fa-solid fa-backward-step" aria-hidden="true"></i>
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    [disabled]="loading() || !hasData()"
+    [attr.aria-label]="playing() ? 'Pause replay' : 'Play replay'"
+    [attr.aria-pressed]="playing()"
+    (click)="toggled.emit()"
+  >
+    <i [class]="playing() ? 'fa-solid fa-pause' : 'fa-solid fa-play'" aria-hidden="true"></i>
+    {{ playing() ? 'Pause' : 'Play' }}
+  </button>
+  <button
+    mat-icon-button
+    type="button"
+    aria-label="Next recorded event"
+    [disabled]="loading() || !hasNext()"
+    (click)="stepped.emit(1)"
+  >
+    <i class="fa-solid fa-forward-step" aria-hidden="true"></i>
+  </button>
+  <input
+    class="scrubber"
+    type="range"
+    aria-label="Replay position"
+    [attr.aria-valuetext]="positionLabel()"
+    [min]="start()"
+    [max]="end()"
+    step="1000"
+    [value]="at()"
+    [disabled]="loading() || !hasData()"
+    (input)="sought.emit(+$any($event.target).value)"
+  />
+  <select
+    class="twx-select"
+    aria-label="Replay speed"
+    [ngModel]="speed()"
+    (ngModelChange)="speedChanged.emit(+$event)"
+  >
+    <option [ngValue]="1">1×</option>
+    <option [ngValue]="10">10×</option>
+    <option [ngValue]="60">60×</option>
+  </select>
+</div>

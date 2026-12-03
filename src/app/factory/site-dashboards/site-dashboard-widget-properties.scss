@@ -1,0 +1,42 @@
+.properties header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.properties {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 340px;
+  max-width: calc(100% - 24px);
+  z-index: 20;
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--tx-surface-1);
+  border-left: 1px solid var(--tx-border-muted);
+  box-shadow: -12px 0 24px #0002;
+  padding: 16px;
+}
+.properties .twx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.properties select,
+.properties input {
+  width: 100%;
+  box-sizing: border-box;
+}
+@media (max-width: 560px) {
+  .properties {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+.properties {
+  scroll-margin-top: calc(var(--tx-header-height) + 56px);
+}

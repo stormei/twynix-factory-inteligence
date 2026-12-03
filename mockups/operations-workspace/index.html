@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Operations workspace — interactive concept</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="app-header">
+      <a href="#" class="brand" data-action="home"
+        ><span class="brand-mark">t<span>▰</span></span
+        ><span>TwynIX <small>Monitoring</small></span></a
+      >
+      <nav aria-label="Main navigation">
+        <button data-page="operations">Operations</button
+        ><button data-page="reports">Reports</button
+        ><button data-page="setup" id="setup-nav">Setup</button>
+      </nav>
+      <span class="sample">Sample data</span
+      ><button
+        class="account"
+        data-action="theme"
+        title="Switch light/dark theme"
+        aria-label="Switch light/dark theme"
+      >
+        <span class="avatar">ES</span><span id="account-role">Engineer</span>
+      </button>
+    </header>
+    <div class="app-shell">
+      <aside id="navigator" aria-label="Equipment navigation">
+        <header>
+          <strong>Equipment</strong
+          ><button
+            class="icon"
+            data-action="collapse"
+            title="Collapse equipment navigator"
+            aria-label="Collapse equipment navigator"
+          >
+            ⇤
+          </button>
+        </header>
+        <label class="search"
+          ><span>⌕</span
+          ><input id="equipment-search" placeholder="Find equipment" aria-label="Find equipment"
+        /></label>
+        <div id="tree"></div>
+        <footer>
+          <span class="dot running"></span>Connected <span class="muted">· preview</span>
+        </footer>
+      </aside>
+      <button
+        id="expand-tree"
+        class="icon rail"
+        data-action="collapse"
+        title="Show equipment navigator"
+        aria-label="Show equipment navigator"
+        hidden
+      >
+        ⇥
+      </button>
+      <main id="content" tabindex="-1"></main>
+    </div>
+    <footer class="prototype-bar">
+      <span
+        ><strong>Interactive concept</strong
+        ><span class="desktop-only"> · local sample data · no live connection</span></span
+      ><label
+        >Preview as
+        <select id="role">
+          <option value="engineer">Engineer</option>
+          <option value="manager">Manager</option>
+          <option value="operator">Operator</option>
+        </select></label
+      ><button data-action="reset">Reset</button>
+    </footer>
+    <dialog id="catalog">
+      <header>
+        <div>
+          <h2>Choose a view</h2>
+          <p>Available equipment and workshop views</p>
+        </div>
+        <button class="icon" data-close aria-label="Close views">×</button>
+      </header>
+      <label class="search"
+        ><span>⌕</span
+        ><input
+          id="view-search"
+          placeholder="Find a view or equipment"
+          aria-label="Find a view or equipment"
+      /></label>
+      <div id="catalog-list"></div>
+    </dialog>
+    <dialog id="discard">
+      <header><h2>Discard unsaved changes?</h2></header>
+      <p>Your saved view and equipment configuration will stay unchanged.</p>
+      <footer>
+        <button data-close>Keep editing</button
+        ><button class="danger" id="confirm-discard">Discard changes</button>
+      </footer>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

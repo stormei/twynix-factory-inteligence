@@ -1,0 +1,71 @@
+<section class="editor-section" [formGroup]="contextForm()">
+  <h2>Equipment organization <small>Optional</small></h2>
+  <div class="field-grid">
+    @for (field of equipmentFields; track field) {
+      <label class="twx-field"
+        ><span>{{ equipmentLabels[field] }}</span>
+        <input class="twx-input" [formControlName]="field" maxlength="128" autocomplete="off" />
+      </label>
+    }
+  </div>
+</section>
+<section class="editor-section">
+  <div class="reference-heading">
+    <h2>External references <small>Optional</small></h2>
+    <button
+      mat-button
+      type="button"
+      (click)="addExternalReference()"
+      [disabled]="disabled() || referenceValues().length >= 20"
+    >
+      Add reference
+    </button>
+  </div>
+  @for (reference of referenceValues(); track $index; let row = $index) {
+    <div class="external-reference">
+      <label class="twx-field"
+        ><span>System *</span
+        ><input
+          class="twx-input"
+          maxlength="128"
+          [value]="reference.system"
+          [disabled]="disabled()"
+          (input)="updateExternalReference(row, 'system', $any($event.target).value)"
+          placeholder="ERP or MES"
+      /></label>
+      <label class="twx-field"
+        ><span>Reference type</span
+        ><select
+          class="twx-input"
+          [value]="reference.scope"
+          [disabled]="disabled()"
+          (change)="updateExternalReference(row, 'scope', $any($event.target).value)"
+        >
+          <option value="equipment">Equipment role</option>
+          <option value="physicalAsset">Physical asset</option>
+        </select></label
+      >
+      <label class="twx-field"
+        ><span>Identifier *</span
+        ><input
+          class="twx-input"
+          maxlength="128"
+          [value]="reference.id"
+          [disabled]="disabled()"
+          (input)="updateExternalReference(row, 'id', $any($event.target).value)"
+      /></label>
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-label]="'Remove reference ' + (row + 1)"
+        [disabled]="disabled()"
+        (click)="removeExternalReference(row)"
+      >
+        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+  @if (references().errors; as errors) {
+    <div class="field-error" role="alert">{{ errors['references'] }}</div>
+  }
+</section>

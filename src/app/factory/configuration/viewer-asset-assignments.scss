@@ -1,0 +1,14 @@
+@use './viewer-assignment-fields' as assignment;
+:host {
+  display: contents;
+}
+@include assignment.fields;
+.assignment-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--tx-border-muted);
+}
+.dashboards {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0 0 26px;
+}

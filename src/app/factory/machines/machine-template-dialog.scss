@@ -1,0 +1,41 @@
+mat-dialog-content {
+  gap: 12px;
+}
+h3 {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+p {
+  margin: 0;
+  color: var(--tx-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.template-binding {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(180px, 1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--tx-border-subtle);
+  padding-bottom: 10px;
+}
+.template-binding code {
+  grid-column: 1/-1;
+}
+input[type='file'] {
+  font-size: 12px;
+}
+input[type='file']::file-selector-button {
+  padding: 8px 12px;
+  margin-right: 8px;
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: 4px;
+  background: var(--tx-surface-2);
+  color: var(--tx-text-default);
+  cursor: pointer;
+  font: inherit;
+}
+@media (max-width: 480px) {
+  .template-binding {
+    grid-template-columns: 1fr;
+  }
+}

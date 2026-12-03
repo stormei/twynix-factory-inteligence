@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Asset Trends · Interactive concept</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="/vendor/echarts.min.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" data-static
+        ><span class="brand-mark">BMo</span
+        ><span><strong>Brunvoll</strong><small>Factory inteligence</small></span></a
+      >
+      <nav aria-label="Main navigation">
+        <a href="#" data-static>Overview</a
+        ><a href="#" class="active" aria-current="page" data-static>Assets</a
+        ><a href="#" data-static>Dashboards</a><a href="#" data-static>Reports</a>
+      </nav>
+      <div class="utilities">
+        <button class="location" data-static>
+          <span data-icon="pin"></span>Location<span data-icon="chevron"></span>
+        </button>
+        <div class="account">
+          <button id="account" aria-label="Account and appearance" aria-expanded="false">
+            <span class="avatar" data-icon="user"></span
+            ><span class="account-copy"><strong>Demo engineer</strong><small>Engineer</small></span
+            ><span data-icon="chevron"></span>
+          </button>
+          <div id="account-menu" class="popover" hidden>
+            <button id="theme"><span data-icon="moon"></span>Switch to dark theme</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="asset-heading">
+        <div>
+          <div class="eyebrow">Machine monitoring</div>
+          <h1>
+            Maskinsenter M10
+            <button class="icon-button" aria-label="Switch asset" data-static>
+              <span data-icon="chevron"></span>
+            </button>
+          </h1>
+        </div>
+        <span class="sample-badge">Concept · Sample data</span>
+      </div>
+      <div class="asset-navigation">
+        <nav aria-label="Asset sections">
+          <a href="#" data-static>Dashboard</a
+          ><a href="#" class="selected" aria-current="page">Trends</a
+          ><a href="#" data-static>Timeline</a><a href="#" data-static>Alarms</a>
+        </nav>
+        <button class="quiet" data-static><span data-icon="gear"></span>Configure asset</button>
+      </div>
+      <section class="trends-workspace" aria-label="Asset troubleshooting trends">
+        <div class="toolbar">
+          <div class="time-controls">
+            <span data-icon="calendar"></span><span class="date-label">2 Nov 2026</span
+            ><span class="divider"></span><label class="sr-only" for="period">Time range</label
+            ><select id="period">
+              <option value="15">Last 15 minutes</option>
+              <option value="60" selected>Last hour</option>
+              <option value="240">Last 4 hours</option></select
+            ><button class="icon-button" id="reset" title="Reset zoom" aria-label="Reset zoom">
+              <span data-icon="reset"></span>
+            </button>
+          </div>
+          <div class="tools">
+            <button id="measurements">
+              <span data-icon="layers"></span>Measurements
+              <span class="count" id="signal-count">3</span></button
+            ><button id="follow">
+              <span data-icon="play"></span><span id="follow-label">Follow live</span></button
+            ><span class="divider"></span
+            ><button
+              class="icon-button"
+              id="share"
+              title="Copy investigation link"
+              aria-label="Copy investigation link"
+            >
+              <span data-icon="link"></span></button
+            ><button
+              class="icon-button"
+              id="export"
+              title="Export visible data as CSV"
+              aria-label="Export visible data as CSV"
+            >
+              <span data-icon="download"></span>
+            </button>
+          </div>
+        </div>
+        <div class="investigation-context">
+          <div>
+            <span class="alarm-dot"></span><strong>Spindle overload</strong
+            ><span class="muted">09:42:18</span><span class="context-note">Selected event</span>
+          </div>
+          <button class="quiet" id="focus-event">
+            <span data-icon="focus"></span>Focus ±5 min
+          </button>
+        </div>
+        <div class="chart-wrap">
+          <div
+            id="chart"
+            role="img"
+            aria-label="Sample machine state, spindle speed, power and vibration plotted on a synchronized time axis. Drag to zoom; select an event to focus its surrounding measurements."
+          ></div>
+          <div id="pin-hint" hidden>
+            <span data-icon="pin"></span><span id="pin-text"></span
+            ><button id="unpin" aria-label="Clear pinned cursor">×</button>
+          </div>
+        </div>
+        <div class="chart-footer">
+          <span id="range-label">09:00–10:00</span><span class="timezone">Europe/Oslo</span>
+          <div class="state-legend">
+            <span><i style="--state: #18865b"></i>Running</span
+            ><span><i style="--state: #e4b849"></i>Idle</span
+            ><span><i style="--state: #c84a53"></i>Fault</span
+            ><span><i style="--state: #637787"></i>Stopped</span
+            ><span><i class="gap"></i>No data</span>
+          </div>
+          <span class="sampling">10 s samples · No aggregation</span>
+        </div>
+      </section>
+      <section class="events" aria-label="Events in the selected period">
+        <div class="events-heading">
+          <h2>Events <span id="event-count">3</span></h2>
+          <button class="quiet" id="toggle-events" aria-expanded="true">
+            Hide events<span data-icon="chevron-up"></span>
+          </button>
+        </div>
+        <div id="event-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Event</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="event-rows"></tbody>
+          </table>
+          <p id="no-events" hidden>No events in this time range.</p>
+        </div>
+      </section>
+    </main>
+    <dialog id="picker" aria-labelledby="picker-title">
+      <form method="dialog" id="picker-form">
+        <header>
+          <div>
+            <h2 id="picker-title">Choose measurements</h2>
+            <p>Registered on Maskinsenter M10</p>
+          </div>
+          <button value="cancel" class="icon-button" aria-label="Close measurement picker">
+            ×
+          </button>
+        </header>
+        <div class="picker-search">
+          <span data-icon="search"></span
+          ><input
+            id="signal-search"
+            type="search"
+            placeholder="Find a measurement"
+            aria-label="Search registered measurements"
+          />
+        </div>
+        <div id="signal-list"></div>
+        <footer>
+          <span id="draft-count">3 selected</span><button value="cancel">Cancel</button
+          ><button value="apply" class="primary">Apply measurements</button>
+        </footer>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

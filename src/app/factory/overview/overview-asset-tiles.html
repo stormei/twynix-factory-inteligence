@@ -1,0 +1,89 @@
+<section class="panel" aria-label="Shop-floor assets">
+  @if (!machines().length) {
+    <factory-overview-empty-state
+      [error]="error()"
+      [filtersActive]="filtersActive()"
+      [loading]="loading()"
+      [locationSelected]="locationSelected()"
+      [operatorMode]="operatorMode()"
+      [canCreateAssets]="canCreateAssets()"
+      [connection]="connection()"
+      (retryRequested)="retryRequested.emit()"
+      (filtersCleared)="filtersCleared.emit()"
+      (locationCleared)="locationCleared.emit()"
+    />
+  } @else {
+    <div
+      class="machine-floor"
+      [class.operator-tiles]="operatorMode()"
+      [attr.data-size]="tileSize()"
+      aria-label="Shop-floor assets"
+    >
+      @for (machine of visibleMachines(); track machine.id) {
+        @let kpi = availability(machine);
+        <a
+          class="machine-tile"
+          [routerLink]="['/machines', machine.id]"
+          [attr.aria-label]="
+            displayName(machine) +
+            ' · ' +
+            stateLabel(machine) +
+            (measurementOnly(machine)
+              ? ' · Open measurements dashboard'
+              : ' · Today’s availability: ' +
+                (kpi.percentage !== null ? (kpi.percentage | number: '1.1-1') + '%' : kpi.label) +
+                ' · ' +
+                (!isFresh(machine) && timestamp(machine) ? 'Stale data · ' : '') +
+                freshness(machine))
+          "
+          [matTooltip]="
+            (measurementOnly(machine) ? 'Open measurements dashboard' : freshness(machine)) +
+            (timestamp(machine) ? ' · ' + (timestamp(machine) | date: 'medium') : '')
+          "
+          [attr.data-state]="isFresh(machine) ? machineStateClass(machine) : ''"
+          [class.tile-stale]="!measurementOnly(machine) && !isFresh(machine)"
+        >
+          <header class="tile-name-row">
+            <h3 [title]="displayName(machine)">{{ displayName(machine) }}</h3>
+            <span class="tile-status">
+              <i [class]="'fa-solid ' + stateIcon(machine)" aria-hidden="true"></i>
+              <strong>{{ stateLabel(machine) }}</strong>
+            </span>
+          </header>
+          <div class="tile-data">
+            <div class="tile-reading">
+              <span>{{ measurementOnly(machine) ? 'Measurements' : 'Availability today' }}</span>
+              @if (measurementOnly(machine)) {
+                <strong class="kpi-status">Open dashboard</strong>
+              } @else if (kpi.percentage !== null) {
+                <strong>{{ kpi.percentage | number: '1.1-1' }}<small>%</small></strong>
+              } @else {
+                <strong class="kpi-status">{{ kpi.label }}</strong>
+              }
+            </div>
+            @if (!measurementOnly(machine)) {
+              <time
+                class="tile-source"
+                [attr.datetime]="
+                  timestamp(machine)
+                    ? (timestamp(machine) | date: 'yyyy-MM-ddTHH:mm:ssZZZZZ')
+                    : null
+                "
+                [title]="timestamp(machine) ? (timestamp(machine) | date: 'medium') || '' : ''"
+                >{{
+                  (!isFresh(machine) && timestamp(machine) ? 'Stale data · ' : '') +
+                    freshness(machine)
+                }}</time
+              >
+            }
+          </div>
+        </a>
+      } @empty {
+        <div class="floor-empty">
+          <p>No matching assets</p>
+          <button mat-button type="button" (click)="filtersCleared.emit()">Clear filters</button>
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,6 @@
+@use './replay-ui' as ui;
+@include ui.styles;
+:host {
+  display: contents;
+  margin: 0;
+}

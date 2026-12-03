@@ -1,0 +1,123 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+  padding: 12px 20px;
+}
+header {
+  border-bottom: 1px solid var(--tx-border-default);
+}
+.camera-heading,
+.view-actions,
+.snapshot-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.camera-icon {
+  color: var(--tx-text-muted);
+}
+.large-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #080d14;
+  display: grid;
+  place-items: center;
+  color: #bcc6d2;
+}
+img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.empty-frame {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  font-size: 13px;
+}
+.empty-frame i {
+  font-size: 36px;
+  color: #63758a;
+}
+footer {
+  border-top: 1px solid var(--tx-border-default);
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.snapshot-status {
+  font-weight: 600;
+  color: var(--tx-text-default);
+}
+.warning,
+.error-message {
+  color: var(--tx-text-warning, #d29b37);
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--tx-border-default);
+  border-radius: 6px;
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.close-button {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  padding: 0;
+}
+button:hover {
+  background: var(--tx-surface-2);
+}
+button:focus-visible {
+  outline: 2px solid var(--tx-text-default);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 600px) {
+  header,
+  footer {
+    padding: 10px 12px;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .snapshot-info {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+}

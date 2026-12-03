@@ -1,0 +1,59 @@
+<form class="filters" (ngSubmit)="applied.emit()">
+  @if (!embedded()) {
+    <label class="twx-field"
+      >Asset
+      <select
+        class="twx-select"
+        name="asset"
+        [disabled]="loading() || directoryLoading()"
+        [ngModel]="selectedId()"
+        (ngModelChange)="assetChanged.emit($event)"
+      >
+        @if (!selectedId() && scopeError()) {
+          <option value="" disabled>Select an asset</option>
+        }
+        @for (m of machines(); track m.id) {
+          <option [value]="m.id">{{ m.label || m.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <label class="twx-field"
+    >Status
+    <select class="twx-select" name="status" [(ngModel)]="status" (ngModelChange)="applied.emit()">
+      <option value="ACTIVE">Active</option>
+      <option value="UNACK">Unacknowledged</option>
+      <option value="CLEARED">Cleared</option>
+      <option value="ANY">All</option>
+    </select>
+  </label>
+  <label class="twx-field alarm-search"
+    >Search alarms
+    <input
+      class="twx-input"
+      name="search"
+      type="search"
+      maxlength="256"
+      [(ngModel)]="search"
+      placeholder="Type, severity or status"
+    />
+  </label>
+  <button mat-stroked-button type="submit" [disabled]="directoryLoading() || !selectedId()">
+    Search
+  </button>
+  <label class="twx-field"
+    >Sort
+    <select class="twx-select" name="sort" [(ngModel)]="sort" (ngModelChange)="applied.emit()">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="severity">Highest severity</option>
+    </select>
+  </label>
+</form>
+@if (appliedSearch()) {
+  <div class="applied-search">
+    <span
+      >Search: <strong>{{ appliedSearch() }}</strong></span
+    ><button mat-button type="button" (click)="searchCleared.emit()">Clear search</button>
+  </div>
+}

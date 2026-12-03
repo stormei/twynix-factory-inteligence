@@ -1,0 +1,29 @@
+<twx-editor-toolbar label="Site dashboard editor"
+  ><button
+    mat-button
+    [attr.aria-pressed]="paletteOpen()"
+    (click)="paletteToggled.emit()"
+    [disabled]="saving()"
+  >
+    <i class="fa-solid fa-shapes" aria-hidden="true"></i> Add widget</button
+  ><label class="default-choice"
+    ><input
+      type="checkbox"
+      [ngModel]="isDefault()"
+      (ngModelChange)="defaultChanged.emit($event)"
+      [disabled]="saving()"
+    />
+    Site default</label
+  ><button mat-button (click)="scopeRequested.emit()" [disabled]="saving()">
+    Scope: {{ scopeLabel() }}</button
+  ><span class="spacer"></span
+  ><span class="muted" role="status"
+    >Preview · {{ dirty() ? 'Unsaved changes' : 'No changes' }}</span
+  ><button
+    mat-flat-button
+    (click)="saveRequested.emit()"
+    [disabled]="saving() || !dirty() || !name().trim()"
+  >
+    {{ saving() ? 'Saving…' : 'Save' }}
+  </button></twx-editor-toolbar
+>

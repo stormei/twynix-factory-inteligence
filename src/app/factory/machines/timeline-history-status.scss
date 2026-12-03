@@ -1,0 +1,6 @@
+@use './timeline-ui' as ui;
+@include ui.base('status');
+@include ui.trends('status');
+:host {
+  display: contents;
+}

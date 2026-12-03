@@ -1,0 +1,234 @@
+@let widget = selectedWidget();
+<aside
+  class="settings-panel"
+  [class.settings-panel--palette-open]="!paletteCollapsed()"
+  aria-label="Widget properties"
+>
+  <div class="panel-heading">
+    <div>
+      <h2>{{ widget.title || 'Widget properties' }}</h2>
+      <span>{{ typeLabel(widget.type) }}</span>
+    </div>
+    <button
+      class="settings-close"
+      type="button"
+      aria-label="Close widget properties"
+      title="Close"
+      (click)="closed.emit()"
+    >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+  <label class="field twx-field"
+    ><span>Title</span
+    ><input
+      matInput
+      class="twx-input"
+      type="text"
+      maxlength="60"
+      required
+      [attr.aria-invalid]="!widget.title.trim()"
+      [attr.aria-describedby]="!widget.title.trim() ? 'widget-title-error' : null"
+      [value]="widget.title"
+      (input)="patched.emit({ title: $any($event.target).value })"
+  /></label>
+  @if (!widget.title.trim()) {
+    <p id="widget-title-error" class="error" role="alert">Enter a widget title</p>
+  }
+  @if (widget.type === 'camera') {
+    <label class="field twx-field"
+      ><span>Asset camera</span>
+      <select
+        matNativeControl
+        class="twx-select"
+        [ngModel]="widget.cameraSourceId ?? ''"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="cameraSelected.emit($event)"
+      >
+        @for (camera of cameras(); track camera.id) {
+          <option [value]="camera.id">{{ camera.name }}</option>
+        }
+      </select>
+    </label>
+  } @else {
+    <label class="field twx-field"
+      ><span>Measurement</span>
+      <select
+        matNativeControl
+        class="twx-input"
+        [ngModel]="widget.signalId"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="
+          widget.type === 'state' ||
+          widget.type === 'stateChanges' ||
+          widget.type === 'availability' ||
+          widget.type === 'availabilityTimeline' ||
+          widget.type === 'activity'
+        "
+        (change)="signalSelected.emit($any($event.target).value)"
+      >
+        @for (signal of signals(); track signal.id) {
+          @if (
+            ((widget.type !== 'state' &&
+              widget.type !== 'stateChanges' &&
+              widget.type !== 'availability' &&
+              widget.type !== 'availabilityTimeline' &&
+              widget.type !== 'activity') ||
+              signal.id === widget.signalId) &&
+            (!isNumeric(widget.type) ||
+              signal.dataType === 'number' ||
+              signal.dataType === 'integer')
+          ) {
+            <option [value]="signal.id">{{ signalLabel(signal) }}</option>
+          }
+        }
+      </select>
+    </label>
+  }
+
+  @if (signalFor(widget); as signal) {
+    @if (signal.dataType === 'number' || signal.dataType === 'integer') {
+      <dl class="inherited-measurement" aria-label="Inherited measurement settings">
+        @if (signal.quantity?.unit) {
+          <div>
+            <dt>Unit</dt>
+            <dd>{{ signal.quantity.unit | qudtUnitSymbol }}</dd>
+          </div>
+        }
+        @if (signal.range?.min !== undefined && signal.range.max !== undefined) {
+          <div>
+            <dt>Measurement range</dt>
+            <dd>{{ signal.range.min }} – {{ signal.range.max }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Precision</dt>
+          <dd>
+            {{ signal.decimals ?? 1 }}
+            {{ (signal.decimals ?? 1) === 1 ? 'decimal' : 'decimals' }}
+          </dd>
+        </div>
+      </dl>
+    }
+    <details class="property-disclosure signal-details">
+      <summary>Signal details</summary>
+      <dl class="inherited-measurement">
+        <div>
+          <dt>Key</dt>
+          <dd>{{ signal.key }}</dd>
+        </div>
+        <div>
+          <dt>Source</dt>
+          <dd>{{ signal.entityId ? 'External entity' : 'This asset' }}</dd>
+        </div>
+      </dl>
+    </details>
+  }
+
+  @if (isGauge(widget.type)) {
+    <details
+      class="property-disclosure"
+      [open]="widget.min !== undefined || widget.max !== undefined"
+    >
+      <summary>Override measurement range</summary>
+      <div class="field-row">
+        <label class="field twx-field"
+          ><span>Minimum</span
+          ><input
+            matInput
+            class="twx-input"
+            type="number"
+            [value]="widget.min ?? ''"
+            [placeholder]="'Measurement: ' + (signalFor(widget)?.range?.min ?? 0)"
+            (input)="
+              patched.emit({
+                min: $any($event.target).value === '' ? undefined : +$any($event.target).value,
+              })
+            "
+        /></label>
+        <label class="field twx-field"
+          ><span>Maximum</span
+          ><input
+            matInput
+            class="twx-input"
+            type="number"
+            [value]="widget.max ?? ''"
+            [placeholder]="'Measurement: ' + (signalFor(widget)?.range?.max ?? 100)"
+            (input)="
+              patched.emit({
+                max: $any($event.target).value === '' ? undefined : +$any($event.target).value,
+              })
+            "
+        /></label>
+      </div>
+    </details>
+  }
+  <details class="property-disclosure">
+    <summary>Exact size</summary>
+    <div class="field-row">
+      <label class="field twx-field"
+        ><span>Columns</span
+        ><input
+          matInput
+          type="number"
+          min="4"
+          max="24"
+          [value]="widget.layout?.cols"
+          (change)="layoutChanged.emit({ key: 'cols', value: $any($event.target).value })"
+      /></label>
+      <label class="field twx-field"
+        ><span>Rows</span
+        ><input
+          matInput
+          type="number"
+          min="4"
+          max="2000"
+          [value]="widget.layout?.rows"
+          (change)="layoutChanged.emit({ key: 'rows', value: $any($event.target).value })"
+      /></label>
+    </div>
+  </details>
+  @if (widget.type === 'availability' || widget.type === 'availabilityTimeline') {
+    <label class="field twx-field"
+      ><span>Availability target (%)</span>
+      <input
+        matInput
+        class="twx-input"
+        type="number"
+        min="0"
+        max="100"
+        step="0.1"
+        [value]="widget.availabilityTarget ?? ''"
+        (change)="targetChanged.emit($any($event.target).value)"
+      />
+    </label>
+  }
+  <fieldset class="field-group">
+    <legend>Appearance</legend>
+    <div class="appearance-options">
+      <button
+        class="appearance-sample"
+        [class.active]="widget.appearance === 'standard'"
+        type="button"
+        (click)="patched.emit({ appearance: 'standard' })"
+      >
+        <span></span>Standard</button
+      ><button
+        class="appearance-sample appearance-sample--accent"
+        [class.active]="widget.appearance === 'accent'"
+        type="button"
+        (click)="patched.emit({ appearance: 'accent' })"
+      >
+        <span></span>Accent
+      </button>
+    </div>
+  </fieldset>
+  <button
+    mat-stroked-button
+    type="button"
+    (click)="duplicateRequested.emit()"
+    [disabled]="saving()"
+  >
+    <i class="fa-regular fa-copy" aria-hidden="true"></i> Duplicate widget
+  </button>
+</aside>

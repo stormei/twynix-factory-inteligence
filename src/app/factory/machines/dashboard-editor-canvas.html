@@ -1,0 +1,97 @@
+<section class="canvas-area" aria-label="Dashboard canvas">
+  <gridster class="dashboard-canvas" [options]="gridOptions">
+    @for (widget of widgets(); track widget.id) {
+      <gridster-item [item]="widget.layout!">
+        <article
+          class="canvas-widget"
+          [class.canvas-widget--accent]="widget.appearance === 'accent'"
+          [class.canvas-widget--selected]="settingsOpen() && selectedId() === widget.id"
+        >
+          <div class="widget-topline">
+            <button
+              class="drag-handle"
+              type="button"
+              [attr.aria-label]="'Move ' + widget.title"
+              title="Drag to move; arrow keys to position"
+              aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+              (keydown)="moveRequested.emit({ event: $event, widget })"
+            >
+              <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+            </button>
+            <h3>{{ widget.title }}</h3>
+            <span class="widget-actions">
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'Configure ' + widget.title"
+                title="Configure widget"
+                (click)="configureRequested.emit(widget.id)"
+              >
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'Remove ' + widget.title"
+                title="Remove widget"
+                (click)="removeRequested.emit(widget.id)"
+              >
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              </button>
+            </span>
+          </div>
+          <div class="widget-value-preview">
+            @if (widget.type === 'camera') {
+              <factory-camera-viewer [preview]="true" [title]="widget.title" />
+            } @else if (isNumeric(widget.type)) {
+              <factory-numeric-widget
+                [widget]="widget"
+                [definition]="signalFor(widget)"
+                [preview]="true"
+              />
+            } @else if (widget.type === 'availability' || widget.type === 'availabilityTimeline') {
+              <factory-availability-widget
+                [timelineMode]="widget.type === 'availabilityTimeline'"
+                [preview]="true"
+                [target]="widget.availabilityTarget"
+              />
+            } @else if (widget.type === 'stateChanges') {
+              <span class="state-preview">State timeline</span>
+            } @else if (widget.type === 'state') {
+              <span class="state-preview">RUNNING</span>
+            } @else if (widget.type === 'activity') {
+              <span class="activity-preview"
+                ><i class="fa-solid fa-bolt" aria-hidden="true"></i> Active</span
+              >
+            } @else {
+              <strong class="value-placeholder">123.4</strong>
+            }
+            @if (
+              !isNumeric(widget.type) &&
+              widget.type !== 'availability' &&
+              widget.type !== 'availabilityTimeline' &&
+              widget.type !== 'camera'
+            ) {
+              <small>{{ unitFor(widget) }}</small>
+            }
+          </div>
+        </article>
+      </gridster-item>
+    }
+  </gridster>
+  @if (!widgets().length) {
+    <div class="canvas-empty">
+      <span class="empty-icon"
+        ><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i
+      ></span>
+      <strong>Build this asset dashboard</strong>
+      <span>Drag widgets here or add one from the library.</span>
+    </div>
+  }
+  @if (notice()) {
+    <p class="builder-notice" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="builder-error" role="alert">{{ error() }}</p>
+  }
+</section>

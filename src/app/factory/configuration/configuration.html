@@ -1,0 +1,126 @@
+<div [class.connection-page]="connectionOnly">
+  <header class="page-heading">
+    <h1>{{ connectionOnly ? 'Connection settings' : 'App settings' }}</h1>
+    @if (connectionOnly) {
+      <a mat-button routerLink="/login">Sign in</a>
+    } @else {
+      <span class="scope-label">Saved in this browser</span>
+    }
+  </header>
+  <div class="settings-workspace">
+    @if (!connectionOnly) {
+      <nav class="settings-nav" aria-label="App settings sections">
+        <button
+          type="button"
+          [class.active]="section() === 'connection'"
+          [attr.aria-current]="section() === 'connection' ? 'page' : null"
+          (click)="changeSection('connection')"
+        >
+          <i class="fa-solid fa-plug" aria-hidden="true"></i>Connection
+        </button>
+        <button
+          type="button"
+          [class.active]="section() === 'appearance'"
+          [attr.aria-current]="section() === 'appearance' ? 'page' : null"
+          (click)="changeSection('appearance')"
+        >
+          <i class="fa-solid fa-palette" aria-hidden="true"></i>Appearance
+        </button>
+        <button
+          type="button"
+          [class.active]="section() === 'branding'"
+          [attr.aria-current]="section() === 'branding' ? 'page' : null"
+          (click)="changeSection('branding')"
+        >
+          <i class="fa-solid fa-building" aria-hidden="true"></i>Branding
+        </button>
+        <button
+          type="button"
+          [class.active]="section() === 'reports'"
+          [attr.aria-current]="section() === 'reports' ? 'page' : null"
+          (click)="changeSection('reports')"
+        >
+          <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>PDF reports
+        </button>
+        <a mat-button routerLink="/engineering/diagnostics"
+          ><i class="fa-solid fa-stethoscope" aria-hidden="true"></i>Diagnostics</a
+        >
+        <a mat-button routerLink="/engineering/recovery"
+          ><i class="fa-solid fa-box-archive" aria-hidden="true"></i>Backup &amp; recovery</a
+        >
+        <a mat-button routerLink="/engineering/delivery"
+          ><i class="fa-regular fa-envelope" aria-hidden="true"></i>Notifications &amp; schedules</a
+        >
+        <a mat-button routerLink="/organization"
+          ><i class="fa-solid fa-sitemap" aria-hidden="true"></i>Sites &amp; areas</a
+        >
+        <a mat-button routerLink="/configuration/viewers"
+          ><i class="fa-solid fa-users" aria-hidden="true"></i>Viewer assignments</a
+        >
+      </nav>
+    }
+    <form [hidden]="section() === 'reports'" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (section() === 'connection') {
+        <factory-connection-settings
+          [form]="form"
+          [checking]="checking()"
+          [checkMessage]="checkMessage()"
+          [checkFailed]="checkFailed()"
+          [error]="error()"
+          (checkCleared)="clearCheck()"
+          (checkRequested)="checkConnection()"
+        />
+      } @else if (section() === 'appearance') {
+        <factory-appearance-settings
+          [form]="form"
+          [colorScheme]="colorScheme()"
+          [error]="error()"
+          (schemeChanged)="setColorScheme($event)"
+          (presetChosen)="choosePreset($event)"
+        />
+      } @else {
+        <factory-branding-settings
+          [form]="form"
+          [logo]="logo()"
+          [uploading]="uploading()"
+          [error]="error()"
+          (logoUploaded)="uploadLogo($event)"
+          (logoRemoved)="logo.set('')"
+        />
+      }
+      <footer class="settings-footer">
+        <button
+          mat-icon-button
+          type="button"
+          [matMenuTriggerFor]="settingsActions"
+          aria-label="More configuration actions"
+          title="More actions"
+        >
+          <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+        </button>
+        <mat-menu #settingsActions="matMenu"
+          ><button mat-menu-item type="button" (click)="resetSection()">
+            Restore section defaults
+          </button></mat-menu
+        >
+        <span class="save-status">{{ sectionDirty() ? 'Unsaved changes' : 'No changes' }}</span>
+        @if (sectionDirty()) {
+          <button mat-button type="button" (click)="discard()">Discard</button>
+        }
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="!sectionDirty() || uploading() || checking()"
+        >
+          Save {{ section() === 'appearance' ? 'theme' : section() }}
+        </button>
+      </footer>
+    </form>
+    @if (!connectionOnly) {
+      <factory-report-template-editor
+        [hidden]="section() !== 'reports'"
+        [active]="section() === 'reports'"
+      />
+    }
+  </div>
+</div>

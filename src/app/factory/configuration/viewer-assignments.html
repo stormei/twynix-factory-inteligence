@@ -1,0 +1,53 @@
+<header class="page-heading">
+  <h1>Viewer assignments</h1>
+  <a mat-button routerLink="/configuration">App settings</a>
+</header>
+<p class="scope">Assign dashboards and optional downtime-reason access.</p>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+<label class="twx-field"
+  >Viewer<select
+    #viewerPicker
+    class="twx-input"
+    [ngModel]="selected()"
+    (ngModelChange)="changeUser($event, viewerPicker)"
+    [disabled]="busy()"
+  >
+    <option value="">Choose user</option>
+    @for (u of users(); track u.id.id) {
+      <option [value]="u.id.id">{{ u.email }}</option>
+    }
+  </select></label
+>
+@if (selected()) {
+  <div class="assignment-layout">
+    <factory-viewer-asset-assignments
+      [assets]="assets()"
+      [draft]="draft()"
+      [catalogs]="catalogs()"
+      [busy]="busy()"
+      (assetToggled)="toggleAsset($event)"
+      (dashboardToggled)="toggleDashboard($event.assetId, $event.dashboardId)"
+      (reasonToggled)="toggleReasonPermission($event)"
+    />
+    <factory-viewer-display-settings
+      [assets]="assets()"
+      [draft]="draft()"
+      [catalogs]="catalogs()"
+      (landingChanged)="setLanding($event)"
+      (rotationChanged)="draft().display.rotate = $event"
+      (intervalChanged)="draft().display.intervalSeconds = $event"
+    />
+  </div>
+  <footer>
+    <button mat-button (click)="discard()" [disabled]="busy() || !dirty()">Discard</button
+    ><button
+      mat-flat-button
+      (click)="save()"
+      [disabled]="busy() || (!dirty() && hasSavedProfile())"
+    >
+      {{ busy() ? 'Working…' : 'Save assignments' }}
+    </button>
+  </footer>
+}

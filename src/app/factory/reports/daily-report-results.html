@@ -1,0 +1,130 @@
+<section class="results" [attr.aria-busy]="busy()">
+  @if (busy()) {
+    <div class="empty" role="status">Loading reports…</div>
+  } @else if (error()) {
+    <div class="empty">Report results unavailable</div>
+  } @else if (!reports().length) {
+    <div class="empty">
+      <i class="fa-regular fa-file-lines"></i>
+      <h2>No completed daily reports</h2>
+      <p>
+        @if (setupLoading()) {
+          Checking reporting setup…
+        } @else if (setup()?.configured) {
+          No results for this period. Refresh after processing.
+        } @else if (!canProvision()) {
+          No results for this period. Contact your administrator if reporting has not been enabled.
+        } @else {
+          {{
+            setup()
+              ? 'Enable daily reports above to collect completed days.'
+              : 'Reporting setup could not be verified.'
+          }}
+        }
+      </p>
+      <button mat-stroked-button (click)="refreshRequested.emit()">Refresh reports</button>
+      @if (assetId() && setup()?.canConfigure) {
+        <a
+          mat-button
+          [routerLink]="['/machines', assetId(), 'edit']"
+          [queryParams]="{ tab: 'calendar' }"
+          >Review setup</a
+        >
+      }
+    </div>
+  } @else {
+    <factory-period-trend
+      [reports]="reports()"
+      [days]="days()"
+      (selected)="selected.emit($event)"
+    />
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Daily availability results">
+      <table class="twx-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Availability</th>
+            <th scope="col">Scheduled</th>
+            <th scope="col">Running</th>
+            <th scope="col">Downtime</th>
+            @if (hasCoverageIssues()) {
+              <th scope="col">No data</th>
+              <th scope="col">Coverage</th>
+            }
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of reports(); track r.periodId) {
+            <tr [class.expanded-report]="selectedPeriod() === r.periodId">
+              <th scope="row" class="report-date">
+                <strong>{{ r.periodId }}</strong>
+                @if (multipleTimezones()) {
+                  <small>{{ r.timezone }}</small>
+                }
+              </th>
+              <td>
+                @if (r.availabilityValid) {
+                  <strong class="percentage">{{ r.availabilityPercent | number: '1.1-1' }}%</strong>
+                } @else {
+                  <span class="status">{{
+                    r.status === 'NO_PLANNED_TIME' ? 'Not scheduled' : 'Incomplete data'
+                  }}</span>
+                }
+              </td>
+              <td>{{ duration(r.scheduledSeconds) }}</td>
+              <td><span class="dot running"></span>{{ duration(r.uptimeSeconds) }}</td>
+              <td><span class="dot down"></span>{{ duration(r.downtimeSeconds) }}</td>
+              @if (hasCoverageIssues()) {
+                <td>{{ duration(r.unknownSeconds) }}</td>
+                <td>
+                  {{
+                    r.coveragePercent === undefined
+                      ? '—'
+                      : (r.coveragePercent | number: '1.1-1') + '%'
+                  }}
+                </td>
+              }
+              <td>
+                <button
+                  mat-button
+                  (click)="selectedPeriod() === r.periodId ? closed.emit() : selected.emit(r)"
+                  [attr.aria-expanded]="selectedPeriod() === r.periodId"
+                  [attr.aria-controls]="
+                    selectedPeriod() === r.periodId ? 'daily-report-detail' : null
+                  "
+                  [attr.aria-label]="'Details for ' + r.periodId"
+                >
+                  Details
+                  <i
+                    class="fa-solid"
+                    [class.fa-chevron-right]="selectedPeriod() !== r.periodId"
+                    [class.fa-chevron-down]="selectedPeriod() === r.periodId"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </td>
+            </tr>
+            @if (selectedPeriod() === r.periodId) {
+              <tr class="detail-row">
+                <td [attr.colspan]="hasCoverageIssues() ? 8 : 6">
+                  <div class="inline-detail">
+                    <factory-daily-report-details
+                      [report]="r"
+                      [assetName]="assetName()"
+                      (closed)="closed.emit()"
+                      (downtimeRequested)="downtimeRequested.emit($event)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+@if (invalid()) {
+  <p class="error">{{ invalid() }} invalid report(s) excluded.</p>
+}

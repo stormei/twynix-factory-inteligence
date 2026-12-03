@@ -1,0 +1,5 @@
+return {
+    msg: { runTs: new Date().getTime(), maxSampleAgeSeconds: 300 },
+    metadata: {},
+    msgType: "FACTORY_AVAILABILITY_TICK"
+};

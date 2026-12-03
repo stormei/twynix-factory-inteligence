@@ -1,0 +1,104 @@
+<header class="card-heading">
+  <span class="step-index">2</span>
+  <div>
+    <h2>Map source values to states</h2>
+  </div>
+  <button
+    type="button"
+    mat-button
+    class="text-button reset-button"
+    (click)="cleared.emit()"
+    [disabled]="!rows().length"
+    aria-label="Clear mappings"
+  >
+    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Clear
+  </button>
+</header>
+
+@if (sourceKey()) {
+  @if (dataType()) {
+    <div class="table-scroll">
+      <table class="mapping-table">
+        <thead>
+          <tr>
+            <th scope="col">SOURCE VALUE</th>
+            <th scope="col">MACHINE STATE</th>
+            <th scope="col">COUNTS AS UPTIME</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track $index; let index = $index) {
+            <tr>
+              <td>
+                <input
+                  class="raw-value twx-input"
+                  [value]="row.rawValue"
+                  (input)="rawChanged.emit({ index, event: $event })"
+                  [attr.aria-label]="'Source value ' + (index + 1)"
+                  placeholder="e.g. 1"
+                />
+              </td>
+              <td>
+                <select
+                  class="state-value twx-input"
+                  (change)="stateChanged.emit({ index, event: $event })"
+                  [attr.aria-label]="'Asset state for value ' + (index + 1)"
+                >
+                  <option value="" disabled [selected]="!row.state">Select state</option>
+                  @for (state of machineStates; track state) {
+                    <option [value]="state" [selected]="row.state === state">
+                      {{ state }}
+                    </option>
+                  }
+                </select>
+              </td>
+              <td>
+                <span class="uptime-value" [class.uptime-value--yes]="row.state === 'RUNNING'">
+                  @if (row.state) {
+                    <i
+                      class="fa-solid"
+                      [class.fa-check]="row.state === 'RUNNING'"
+                      [class.fa-minus]="row.state !== 'RUNNING'"
+                      aria-hidden="true"
+                    ></i
+                    >{{ row.state === 'RUNNING' ? 'Yes' : 'No' }}
+                  } @else {
+                    —
+                  }
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  mat-icon-button
+                  class="row-remove"
+                  (click)="removed.emit(index)"
+                  [attr.aria-label]="'Remove mapping ' + (index + 1)"
+                >
+                  <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                </button>
+              </td>
+            </tr>
+          }
+          @if (!rows().length) {
+            <tr>
+              <td class="empty-row" colspan="4">Add the source values your asset reports.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <button type="button" mat-button class="text-button" (click)="added.emit()">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>Add value</button
+      ><span>Unknown values are left unmapped.</span>
+    </div>
+  } @else {
+    <div class="empty-selection">
+      Select a signal with a current sample to detect its value type.
+    </div>
+  }
+} @else {
+  <div class="empty-selection">Choose a source signal to begin mapping.</div>
+}

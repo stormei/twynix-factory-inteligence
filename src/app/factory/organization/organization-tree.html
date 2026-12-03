@@ -1,0 +1,43 @@
+<nav asset-navigation aria-label="Sites and areas">
+  <button mat-button (click)="selectedChanged.emit('')" [attr.aria-pressed]="!selected()">
+    All locations
+  </button>
+  <mat-tree #tree [dataSource]="roots()" [childrenAccessor]="children" [expansionKey]="key">
+    <mat-tree-node
+      *matTreeNodeDef="let node"
+      matTreeNodePadding
+      [isExpandable]="!!node.children.length"
+      [cdkTreeNodeTypeaheadLabel]="node.name"
+      (activation)="selectedChanged.emit(node.id)"
+    >
+      @if (node.children.length) {
+        <button
+          mat-icon-button
+          matTreeNodeToggle
+          [attr.aria-label]="(tree.isExpanded(node) ? 'Collapse ' : 'Expand ') + node.name"
+        >
+          <i
+            class="fa-solid"
+            [class.fa-chevron-down]="tree.isExpanded(node)"
+            [class.fa-chevron-right]="!tree.isExpanded(node)"
+          ></i>
+        </button>
+      }
+      <button
+        mat-button
+        class="tree-label"
+        [class.selected]="selected() === node.id"
+        [attr.aria-pressed]="selected() === node.id"
+        (click)="selectedChanged.emit(node.id)"
+      >
+        <i
+          class="fa-solid"
+          [class.fa-building]="node.type === 'FACTORY'"
+          [class.fa-folder]="node.type === 'AREA'"
+          [class.fa-industry]="node.type === 'MACHINE'"
+        ></i>
+        {{ node.name }}
+      </button>
+    </mat-tree-node>
+  </mat-tree>
+</nav>

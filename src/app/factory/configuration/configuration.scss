@@ -1,0 +1,107 @@
+@use '../../../styles/product-design' as product;
+:host {
+  display: block;
+  color: var(--tx-text-default);
+}
+.page-heading {
+  @include product.page-heading;
+}
+h1 {
+  @include product.page-title;
+}
+.scope-label {
+  color: var(--tx-text-subtle);
+  font-size: 12px;
+}
+.save-status {
+  color: var(--tx-text-subtle);
+  font-size: 12px;
+}
+.settings-workspace {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  @include product.surface;
+  overflow: clip;
+}
+.settings-nav {
+  padding: 18px 12px;
+  background: var(--tx-surface-2);
+  border-right: 1px solid var(--tx-border-muted);
+}
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--tx-radius-sm);
+  background: transparent;
+  color: var(--tx-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.settings-nav button:hover {
+  background: var(--tx-surface-3);
+}
+.settings-nav button.active {
+  background: var(--tx-surface-selected);
+  color: var(--tx-color-link);
+  font-weight: 500;
+  box-shadow: inset 2px 0 0 var(--tx-color-primary);
+}
+form {
+  min-width: 0;
+}
+.settings-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--tx-border-muted);
+}
+.save-status {
+  margin-left: auto;
+}
+.connection-page {
+  max-width: 850px;
+  margin: 50px auto;
+  padding: 24px;
+}
+.connection-page .settings-workspace {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 760px) {
+  .settings-workspace {
+    grid-template-columns: 1fr;
+  }
+  .settings-nav {
+    display: flex;
+    overflow: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--tx-border-muted);
+  }
+  .settings-nav button {
+    width: auto;
+    white-space: nowrap;
+  }
+  .settings-footer {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+  .save-status {
+    flex: 1;
+  }
+  .connection-page {
+    margin: 0 auto;
+  }
+}
+.settings-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--tx-surface-1);
+}

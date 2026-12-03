@@ -1,0 +1,6 @@
+@use './timeline-ui' as ui;
+@include ui.base('alarms');
+@include ui.trends('alarms');
+:host {
+  display: contents;
+}

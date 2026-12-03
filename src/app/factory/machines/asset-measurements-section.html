@@ -1,0 +1,222 @@
+@if (selectedMeasurement(); as item) {
+  <header class="measurement-heading">
+    <div>
+      <h2>{{ item.name || 'Measurement' }}</h2>
+    </div>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Measurement actions"
+      [matMenuTriggerFor]="measurementActions"
+      [disabled]="saving()"
+    >
+      <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+    </button>
+    <mat-menu #measurementActions="matMenu">
+      @if (canOpenMeasurementTrends()) {
+        <button mat-menu-item type="button" (click)="trendsRequested.emit()">
+          <i class="fa-solid fa-chart-line" aria-hidden="true"></i> View trends
+        </button>
+      }
+      <button mat-menu-item type="button" (click)="removeRequested.emit()">
+        <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Remove measurement
+      </button></mat-menu
+    >
+  </header>
+  <div class="measurement-workspace">
+    <div class="measurement-form">
+      <section class="editor-section" [id]="'property-measurement:' + item.id">
+        <h3>Measurement details</h3>
+        <label class="twx-field"
+          ><span>Name *</span
+          ><input
+            matInput
+            id="measurement-name"
+            class="twx-input"
+            required
+            maxlength="128"
+            [value]="item.name"
+            [disabled]="saving()"
+            [attr.aria-invalid]="measurementNameTouched() && !item.name.trim()"
+            [attr.aria-describedby]="
+              measurementNameTouched() && !item.name.trim() ? 'measurement-name-error' : null
+            "
+            (blur)="nameTouched.emit()"
+            (input)="changed.emit({ name: $any($event.target).value })"
+        /></label>
+        @if (measurementNameTouched() && !item.name.trim()) {
+          <span id="measurement-name-error" class="field-error" role="alert"
+            >Enter a measurement name.</span
+          >
+        }
+        <label class="twx-field"
+          ><span>Description <small>Optional</small></span
+          ><textarea
+            matInput
+            class="twx-textarea"
+            rows="2"
+            [disabled]="saving()"
+            [value]="item.description || ''"
+            (input)="changed.emit({ description: $any($event.target).value })"
+          ></textarea>
+        </label>
+      </section>
+      <section class="editor-section">
+        <h3>Unit &amp; quantity <small>Optional</small></h3>
+        <factory-qudt-quantity-field
+          [contextId]="item.id"
+          [quantity]="item.quantity"
+          [disabled]="saving()"
+          (quantityChange)="changed.emit({ quantity: $event })"
+          (validityChange)="unitValidityChanged.emit($event)"
+        />
+      </section>
+      @if (item.dataType === 'number' || item.dataType === 'integer') {
+        <section class="editor-section">
+          <h3>Display defaults</h3>
+          <div class="field-grid">
+            <label class="twx-field"
+              ><span>Minimum</span
+              ><input
+                matInput
+                class="twx-input"
+                type="number"
+                step="any"
+                [disabled]="saving()"
+                [value]="item.range?.min ?? ''"
+                #displayInput
+                data-display-field="min"
+                (change)="displayChanged.emit({ field: 'min', event: $event })"
+            /></label>
+            <label class="twx-field"
+              ><span>Maximum</span
+              ><input
+                matInput
+                class="twx-input"
+                type="number"
+                step="any"
+                [disabled]="saving()"
+                [value]="item.range?.max ?? ''"
+                #displayInput
+                data-display-field="max"
+                (change)="displayChanged.emit({ field: 'max', event: $event })"
+            /></label>
+            <label class="twx-field"
+              ><span>Decimal places</span
+              ><input
+                matInput
+                class="twx-input"
+                type="number"
+                min="0"
+                max="10"
+                step="1"
+                [disabled]="saving()"
+                [value]="item.decimals ?? ''"
+                #displayInput
+                data-display-field="decimals"
+                (change)="displayChanged.emit({ field: 'decimals', event: $event })"
+            /></label>
+          </div>
+          <details class="measurement-advanced">
+            <summary>Operating band (display only)</summary>
+            <div class="field-grid">
+              <label class="twx-field"
+                ><span>Band minimum</span
+                ><input
+                  matInput
+                  class="twx-input"
+                  type="number"
+                  step="any"
+                  [disabled]="saving()"
+                  [value]="item.operatingBand?.min ?? ''"
+                  #displayInput
+                  data-display-field="operatingMin"
+                  (change)="displayChanged.emit({ field: 'operatingMin', event: $event })"
+              /></label>
+              <label class="twx-field"
+                ><span>Band maximum</span
+                ><input
+                  matInput
+                  class="twx-input"
+                  type="number"
+                  step="any"
+                  [disabled]="saving()"
+                  [value]="item.operatingBand?.max ?? ''"
+                  #displayInput
+                  data-display-field="operatingMax"
+                  (change)="displayChanged.emit({ field: 'operatingMax', event: $event })"
+              /></label>
+            </div>
+          </details>
+          @if (measurementDisplayError()) {
+            <p class="field-error" role="alert">{{ measurementDisplayError() }}</p>
+          }
+        </section>
+      }
+      @if (
+        machineId() &&
+        (item.dataType === 'number' || item.dataType === 'integer') &&
+        canConfigureAlarms()
+      ) {
+        <section class="editor-section">
+          <h3>Alarm</h3>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="saving()"
+            (click)="alarmRequested.emit()"
+          >
+            <i class="fa-regular fa-bell" aria-hidden="true"></i> Configure alarm
+          </button>
+        </section>
+      }
+      <details class="measurement-advanced">
+        <summary>Advanced settings</summary>
+        <div class="editor-section">
+          <label class="twx-field"
+            ><span>Data type</span
+            ><select
+              matNativeControl
+              class="twx-input"
+              [disabled]="saving()"
+              [value]="item.dataType"
+              (change)="changed.emit({ dataType: $any($event.target).value })"
+            >
+              <option value="number">Number</option>
+              <option value="integer">Integer</option>
+              <option value="boolean">Boolean</option>
+              <option value="string">Text</option>
+            </select></label
+          >
+          <label class="measurement-option"
+            ><input
+              type="checkbox"
+              [disabled]="saving()"
+              [checked]="item.historize"
+              (change)="changed.emit({ historize: $any($event.target).checked })"
+            />Include in historian</label
+          >
+          <span class="setting-note"
+            >Archive configuration; delivery depends on historian setup.</span
+          >
+        </div>
+      </details>
+    </div>
+    <aside class="measurement-preview">
+      @if (active()) {
+        <factory-measurement-source-preview
+          [machineId]="machineId()"
+          [definition]="item"
+          [disabled]="saving()"
+          (selected)="sourceChanged.emit($event)"
+        />
+      }
+    </aside>
+  </div>
+} @else {
+  <div class="attributes-empty">
+    <i class="fa-solid fa-wave-square" aria-hidden="true"></i
+    ><strong>{{ hasMeasurements() ? 'Select a measurement' : 'Add your first measurement' }}</strong
+    ><button mat-button type="button" (click)="addRequested.emit()">Add measurement</button>
+  </div>
+}

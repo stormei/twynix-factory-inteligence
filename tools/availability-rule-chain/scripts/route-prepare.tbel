@@ -1,0 +1,2 @@
+if (msgType == "FACTORY_AVAILABILITY_QUERY") return ["Query"];
+return ["Error"];

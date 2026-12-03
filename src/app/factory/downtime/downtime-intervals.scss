@@ -1,0 +1,67 @@
+:host {
+  display: contents;
+}
+small {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.table-scroll {
+  overflow: auto;
+  max-height: 620px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+th {
+  font-size: 11px;
+  color: var(--tx-text-muted);
+  background: var(--tx-surface-2);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+td,
+th {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--tx-border-muted);
+  white-space: nowrap;
+}
+td small {
+  display: block;
+  margin-top: 4px;
+}
+.note {
+  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pending {
+  color: var(--tx-text-muted);
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--tx-text-muted);
+  border-top: 1px solid var(--tx-border-muted);
+}
+.pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--tx-color-primary);
+  outline-offset: 2px;
+}
+.events {
+  background: var(--tx-surface-1);
+  border: 1px solid var(--tx-border-muted);
+  border-radius: 4px;
+  min-width: 0;
+}

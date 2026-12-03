@@ -1,0 +1,77 @@
+<aside
+  id="widget-library"
+  [hidden]="collapsed()"
+  class="palette-panel"
+  [class.palette-panel--collapsed]="collapsed()"
+  aria-label="Widget library"
+>
+  <div class="panel-heading">
+    @if (!collapsed()) {
+      <h2>Widgets</h2>
+      <span>{{ options().length }}</span>
+    }
+    <button
+      class="palette-toggle"
+      type="button"
+      [attr.aria-label]="collapsed() ? 'Expand widget palette' : 'Collapse widget palette'"
+      [attr.title]="collapsed() ? 'Expand widgets' : 'Collapse widgets'"
+      [attr.aria-expanded]="!collapsed()"
+      (click)="toggle.emit()"
+    >
+      <i
+        class="fa-solid"
+        [class.fa-angles-left]="!collapsed()"
+        [class.fa-angles-right]="collapsed()"
+        aria-hidden="true"
+      ></i>
+    </button>
+  </div>
+  @if (!collapsed()) {
+    <input
+      matInput
+      class="twx-input palette-search"
+      type="search"
+      aria-label="Find a widget"
+      placeholder="Find a widget"
+      [value]="query()"
+      (input)="queryChanged.emit($any($event.target).value)"
+      (keydown.escape)="queryChanged.emit('')"
+    />
+    <div class="widget-palette">
+      @for (group of groups(); track group.label) {
+        <h3 class="palette-group-title">{{ group.label }}</h3>
+        @for (option of group.options; track option.type) {
+          <article
+            class="palette-item"
+            [title]="option.description"
+            draggable="true"
+            (dragstart)="startPaletteDrag($event, option.type)"
+          >
+            <span class="palette-icon"
+              ><i class="fa-solid" [class]="'fa-solid ' + option.icon" aria-hidden="true"></i
+            ></span>
+            <span class="palette-copy"
+              ><strong>{{ option.label }}</strong></span
+            >
+            <button
+              mat-button
+              type="button"
+              class="add-widget"
+              [attr.aria-label]="'Add ' + option.label"
+              (click)="addRequested.emit(option.type)"
+            >
+              Add
+            </button>
+          </article>
+        }
+      } @empty {
+        <p class="no-widgets">
+          {{ query() ? 'No matching widgets.' : 'Add a measurement or camera first.' }}
+          @if (query()) {
+            <button mat-button type="button" (click)="queryChanged.emit('')">Clear search</button>
+          }
+        </p>
+      }
+    </div>
+  }
+</aside>

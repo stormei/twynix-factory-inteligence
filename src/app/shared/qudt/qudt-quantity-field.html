@@ -1,0 +1,82 @@
+<div class="quantity-grid">
+  <div class="unit-field">
+    <div class="field-heading">
+      <label for="measurement-unit">Unit</label
+      ><button mat-button type="button" [disabled]="disabled" (click)="browse()">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse QUDT
+      </button>
+    </div>
+    <input
+      id="measurement-unit"
+      class="twx-input"
+      type="text"
+      placeholder="Type or select a unit"
+      [disabled]="disabled || catalog.loading()"
+      [value]="text()"
+      [matAutocomplete]="units"
+      (input)="type($any($event.target).value)"
+      (blur)="resolve()"
+      (keydown.enter)="$event.preventDefault(); resolve()"
+      [attr.aria-invalid]="!!error()"
+      [attr.aria-describedby]="error() ? 'unit-error' : null"
+    />
+    <mat-autocomplete
+      #units="matAutocomplete"
+      [displayWith]="displayUnit"
+      (optionSelected)="choose($event.option.value)"
+    >
+      @for (unit of suggestions(); track unit.iri) {
+        <mat-option [value]="unit.iri"
+          ><strong>{{ unit.symbol }}</strong> · {{ unit.label }}</mat-option
+        >
+      }
+    </mat-autocomplete>
+    @if (error()) {
+      <span class="field-error" id="unit-error" role="alert">{{ error() }}</span>
+    }
+  </div>
+  <label class="twx-field"
+    ><span>Quantity kind</span
+    ><select
+      class="twx-input"
+      [disabled]="disabled || !unit()"
+      [value]="quantity?.kind || ''"
+      (change)="chooseKind($any($event.target).value)"
+    >
+      @if (!unit()) {
+        <option [value]="quantity?.kind || ''">
+          {{ quantity?.kind?.split('/')?.at(-1) || 'Select a unit first' }}
+        </option>
+      }
+      @for (kind of unit()?.kinds || []; track kind.iri) {
+        <option [value]="kind.iri" [selected]="quantity?.kind === kind.iri">
+          {{ kind.label }}
+        </option>
+      }
+    </select></label
+  >
+</div>
+@if (quantity) {
+  <button mat-button class="clear-unit" type="button" [disabled]="disabled" (click)="clear()">
+    Clear unit
+  </button>
+}
+@if (catalog.error()) {
+  <div class="field-error" role="alert">
+    {{ catalog.error() }} <button mat-button type="button" (click)="catalog.load()">Retry</button>
+  </div>
+}
+
+<details class="technical-details">
+  <summary>Technical details</summary>
+  <div class="quantity-grid">
+    <label class="twx-field"
+      ><span>Unit ID</span
+      ><input class="twx-input metadata-id" readonly [value]="quantity?.unit || ''" placeholder="—"
+    /></label>
+    <label class="twx-field"
+      ><span>Kind ID</span
+      ><input class="twx-input metadata-id" readonly [value]="quantity?.kind || ''" placeholder="—"
+    /></label>
+  </div>
+</details>

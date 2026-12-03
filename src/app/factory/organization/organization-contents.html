@@ -1,0 +1,75 @@
+<section aria-label="Location contents">
+  <header class="content-heading">
+    <div>
+      <h2>{{ current()?.name || 'All locations' }}</h2>
+      <span>{{
+        current()?.type === 'FACTORY'
+          ? 'Site'
+          : current()?.purpose || (current()?.type === 'AREA' ? 'Area' : '')
+      }}</span>
+    </div>
+    @if (canConfigure() && !busy()) {
+      @if (current() && current()?.type !== 'MACHINE') {
+        <button mat-button (click)="editRequested.emit(current()!)">
+          Edit {{ current()?.type === 'FACTORY' ? 'site' : 'area' }}
+        </button>
+      }
+      @if (current() && current()?.type !== 'MACHINE' && canCreateAssets()) {
+        <button mat-stroked-button (click)="areaRequested.emit()">
+          {{ current()?.type === 'AREA' ? 'New subarea' : 'New area' }}
+        </button>
+      }
+      @if (current() && current()?.type !== 'FACTORY') {
+        <button mat-button (click)="moveRequested.emit(current()!)">Move</button>
+      }
+    }
+  </header>
+  @if (noAssets() && !busy() && !error()) {
+    <p>No locations or machines found.</p>
+  }
+  @if (current()?.type === 'MACHINE') {
+    <a mat-flat-button [routerLink]="['/machines', selected()]">Open dashboard</a>
+  }
+  @for (asset of contents(); track asset.id) {
+    <div class="equipment-row">
+      @if (asset.type === 'MACHINE') {
+        <a [routerLink]="['/machines', asset.id]">{{ asset.name }}</a>
+      } @else {
+        <button mat-button (click)="selectedChanged.emit(asset.id)">{{ asset.name }}</button>
+      }
+      <span>{{
+        asset.type === 'FACTORY'
+          ? 'Site'
+          : asset.type === 'AREA'
+            ? asset.purpose || 'Area'
+            : 'Machine'
+      }}</span>
+      @if (canConfigure() && asset.type !== 'MACHINE' && !busy()) {
+        <button
+          mat-button
+          (click)="editRequested.emit(asset)"
+          [attr.aria-label]="'Edit ' + asset.name"
+        >
+          Edit
+        </button>
+      }
+      @if (canConfigure() && asset.type !== 'FACTORY') {
+        <button mat-button (click)="moveRequested.emit(asset)">Move</button>
+      }
+    </div>
+  }
+  @if (unassigned().length && !selected()) {
+    <h3>Unassigned machines</h3>
+    @for (asset of unassigned(); track asset.id) {
+      <div class="equipment-row">
+        <a [routerLink]="['/machines', asset.id]">{{ asset.name }}</a>
+        @if (canConfigure()) {
+          <button mat-button (click)="moveRequested.emit(asset)">Assign location</button>
+        }
+      </div>
+    }
+  }
+  @if (current() && current()?.type !== 'MACHINE') {
+    <p class="summary">{{ machineCount() }} machines in this location and its subareas</p>
+  }
+</section>

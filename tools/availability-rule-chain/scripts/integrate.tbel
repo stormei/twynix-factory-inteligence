@@ -1,0 +1,93 @@
+function minimum(a,b) { return a < b ? a : b; }
+function maximum(a,b) { return a > b ? a : b; }
+function planned(windows, from, to) {
+    var total = 0L;
+    foreach (window : windows) total += maximum(0L, minimum(to,window.end)-maximum(from,window.start));
+    return total;
+}
+function add(result, observation, from, nextTs, windows, age) {
+    if (observation == null) return;
+    var state = observation.value;
+    if (state != "RUNNING" && state != "IDLE" && state != "STOPPED" && state != "SETUP" && state != "FAULT") return;
+    var a = maximum(from,observation.ts);
+    var b = minimum(nextTs,observation.ts+age);
+    if (b > a) result.stateMs[state] += planned(windows,a,b);
+}
+function evaluate(report, rows, untilTs) {
+    var ledger = {stateMs: JSON.parse(JSON.stringify(report.checkpoint.stateMs))};
+    var previous = report.checkpoint.lastPoint;
+    var anchor = previous;
+    foreach (row : rows) {
+        add(ledger,previous,report.checkpoint.cursorTs,minimum(untilTs,row.ts),report.windows,report.maxSampleAgeMs);
+        previous = row;
+        if (row.ts <= untilTs) anchor = row;
+    }
+    add(ledger,previous,report.checkpoint.cursorTs,untilTs,report.windows,report.maxSampleAgeMs);
+    var result = ledger;
+    if (anchor != null) result.lastPoint = anchor;
+    return result;
+}
+var rows = JSON.parse(metadata.machineState);
+var previousTs = -1L;
+foreach (row : rows) {
+    if (row.ts > msg.periodEnd || row.ts < parseLong(metadata.fromTs)) return {msg:{error:"Invalid history batch boundary."},metadata:metadata,msgType:"FACTORY_AVAILABILITY_ERROR"};
+    if (row.ts <= previousTs) return {msg:{error:"History must have unique ascending timestamps."},metadata:metadata,msgType:"FACTORY_AVAILABILITY_ERROR"};
+    previousTs = row.ts;
+}
+var limited = rows.size() == 1000 && previousTs < msg.periodEnd;
+var computedThrough = msg.periodEnd;
+if (limited) computedThrough = maximum(msg.checkpoint.cursorTs,previousTs);
+var freeze = maximum(msg.checkpoint.cursorTs,minimum(msg.freezeTs,computedThrough));
+var frozen = evaluate(msg,rows,freeze);
+var current = evaluate(msg,rows,computedThrough);
+var checkpoint = msg.checkpoint;
+checkpoint.cursorTs = freeze;
+checkpoint.stateMs = frozen.stateMs;
+checkpoint.batches += 1;
+var added = 0;
+foreach (row : rows) { if (row.ts <= freeze) added += 1; }
+checkpoint.observations += added;
+if (frozen.lastPoint != null) checkpoint.lastPoint = frozen.lastPoint;
+var states = {};
+var known = 0L;
+foreach (state : ["RUNNING","IDLE","STOPPED","SETUP","FAULT"]) {
+    states[state] = current.stateMs[state] / 1000.0;
+    known += current.stateMs[state];
+}
+var processedPlanned = planned(msg.windows,msg.periodStart,computedThrough);
+var pending = maximum(0L,msg.plannedMs-processedPlanned);
+var unknown = maximum(0L,processedPlanned-known);
+var status = "COMPLETE";
+if (limited) status = "CATCHING_UP";
+else if (msg.plannedMs == 0) status = "NO_PLANNED_TIME";
+else if (unknown > 0) status = "INCOMPLETE";
+var summary = {
+    schemaVersion:1,calculationVersion:2,periodId:msg.periodId,periodStart:msg.periodStart,periodEnd:msg.periodEnd,
+    calendarRevision:msg.calendarRevision,timezone:msg.timezone,
+    scheduledSeconds:msg.plannedMs/1000.0,uptimeSeconds:current.stateMs.RUNNING/1000.0,
+    downtimeSeconds:(known-current.stateMs.RUNNING)/1000.0,unknownSeconds:unknown/1000.0,pendingSeconds:pending/1000.0,
+    stateSeconds:states,status:status,availabilityValid:false,calculatedAt:msg.calculatedAt,
+    computedThrough:computedThrough,observationsInBatch:rows.size(),maxSampleAgeSeconds:msg.maxSampleAgeMs/1000,
+    latenessSeconds:checkpoint.latenessMs/1000,checkpoint:checkpoint
+};
+if (msg.plannedMs > 0) summary.coveragePercent = 100.0*known/msg.plannedMs;
+if (status == "COMPLETE") {summary.availabilityPercent = 100.0*current.stateMs.RUNNING/msg.plannedMs;summary.availabilityValid = true;}
+// Publish scalar reporting keys from this same result, retaining the checkpoint.
+// All values share the tick timestamp. Consumers must check validity and timestamp
+// because an omitted percentage can leave an older value in latest telemetry.
+var values = {
+    availabilitySummary:summary,
+    scheduledSeconds:summary.scheduledSeconds,uptimeSeconds:summary.uptimeSeconds,
+    downtimeSeconds:summary.downtimeSeconds,unknownSeconds:summary.unknownSeconds,
+    pendingSeconds:summary.pendingSeconds,availabilityValid:summary.availabilityValid,
+    availabilityStatus:summary.status,
+    runningSeconds:states.RUNNING,idleSeconds:states.IDLE,stoppedSeconds:states.STOPPED,
+    setupSeconds:states.SETUP,faultSeconds:states.FAULT,
+    calculatedAt:summary.calculatedAt,computedThrough:summary.computedThrough,
+    availabilityPeriodId:summary.periodId,availabilityPeriodStart:summary.periodStart,
+    availabilityPeriodEnd:summary.periodEnd,availabilityCalendarRevision:summary.calendarRevision,
+    availabilityTimezone:summary.timezone
+};
+if (msg.plannedMs > 0) values.coveragePercent = summary.coveragePercent;
+if (summary.availabilityValid) values.availabilityPercent = summary.availabilityPercent;
+return {msg:{ts:msg.calculatedAt,values:values},metadata:{},msgType:"POST_TELEMETRY_REQUEST"};

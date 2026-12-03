@@ -1,0 +1,323 @@
+<section
+  class="timeline-workspace"
+  [class.trends-workspace]="diagnostic()"
+  [attr.aria-label]="diagnostic() ? 'Asset trends' : 'Asset timeline'"
+>
+  @if (diagnostic()) {
+    <div class="trends-toolbar">
+      <label class="period"
+        >Period<select class="twx-select" [ngModel]="minutes()" (ngModelChange)="setRange(+$event)">
+          <option [ngValue]="0" disabled>Custom</option>
+          <option [ngValue]="15">Last 15 minutes</option>
+          <option [ngValue]="60">Last hour</option>
+          <option [ngValue]="480">Last 8 hours</option>
+          <option [ngValue]="1440">Last 24 hours</option>
+        </select></label
+      >
+      <ng-container *ngTemplateOutlet="customRange" />
+      <button mat-stroked-button (click)="pickMeasurements()">
+        <i class="fa-solid fa-wave-square" aria-hidden="true"></i> Measurements ·
+        {{ selected().length }}
+      </button>
+      <button
+        mat-button
+        class="live-action"
+        [attr.aria-pressed]="following()"
+        (click)="toggleLive()"
+      >
+        <i [class]="following() ? 'fa-solid fa-pause' : 'fa-solid fa-play'" aria-hidden="true"></i>
+        {{ following() ? 'Pause' : 'Follow live' }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        #replayToggle
+        [attr.aria-pressed]="replayOpen()"
+        (click)="toggleReplay()"
+      >
+        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Replay
+      </button>
+      <div class="trend-tools" role="group" aria-label="Trend chart tools">
+        <button
+          mat-icon-button
+          aria-label="Zoom trends in"
+          title="Zoom in"
+          (click)="pause(); chart.zoomIn()"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        </button>
+        <button
+          mat-icon-button
+          aria-label="Zoom trends out"
+          title="Zoom out"
+          (click)="pause(); chart.zoomOut()"
+        >
+          <i class="fa-solid fa-minus" aria-hidden="true"></i>
+        </button>
+        <button
+          mat-icon-button
+          aria-label="Reset zoom"
+          title="Reset zoom"
+          (click)="pause(); chart.resetZoom()"
+        >
+          <i class="fa-solid fa-expand" aria-hidden="true"></i>
+        </button>
+        <button
+          mat-icon-button
+          aria-label="Copy link to visible trend range"
+          title="Copy trend link"
+          (click)="copyLink()"
+        >
+          <i class="fa-solid fa-link" aria-hidden="true"></i>
+        </button>
+        <a
+          mat-icon-button
+          href="#"
+          [attr.aria-disabled]="!exportAvailable()"
+          [attr.tabindex]="exportAvailable() ? 0 : -1"
+          (click)="exportCsv($event)"
+          aria-label="Export visible samples as CSV"
+          title="Export visible source samples as CSV"
+          ><i class="fa-solid fa-download" aria-hidden="true"></i
+        ></a>
+      </div>
+    </div>
+    @if (selectedAlarm(); as alarm) {
+      <div class="event-focus">
+        <strong>{{ alarm.type }}</strong
+        ><span>{{ formatIntervalTime(alarm.createdTime) }} · ±5 minutes</span
+        ><button mat-button (click)="selectedAlarm.set(null); setRange(60)">Clear focus</button>
+      </div>
+    }
+  }
+  @if (!diagnostic()) {
+    <div class="timeline-toolbar">
+      <div class="range-presets" role="group" aria-label="Timeline range">
+        @for (preset of [15, 60, 480, 1440]; track preset) {
+          <button
+            type="button"
+            [attr.aria-pressed]="minutes() === preset"
+            (click)="setRange(preset)"
+          >
+            {{ preset === 15 ? '15m' : preset === 60 ? '1h' : preset === 480 ? '8h' : '24h' }}
+          </button>
+        }
+      </div>
+      <ng-container *ngTemplateOutlet="customRange" />
+      @if (measurements().length) {
+        <details class="measurement-selector">
+          <summary>
+            Measurements <span>{{ selected().length }}/3</span>
+          </summary>
+          <div class="popover">
+            <fieldset>
+              <legend>Select measurements</legend>
+              @if (measurements().length > 5) {
+                <input
+                  type="search"
+                  aria-label="Find timeline measurement"
+                  placeholder="Find measurement"
+                  [value]="measurementSearch()"
+                  (input)="measurementSearch.set($any($event.target).value)"
+                  (keydown.escape)="measurementSearch.set('')"
+                />
+              }
+              @for (measurement of filteredMeasurements(); track measurement.id) {
+                <label
+                  ><input
+                    type="checkbox"
+                    [checked]="selected().includes(measurement.id)"
+                    [disabled]="!selected().includes(measurement.id) && selected().length >= 3"
+                    (change)="toggleSignal(measurement.id)"
+                  />{{ measurement.name
+                  }}<small>{{ measurement.quantity?.unit | qudtUnitSymbol }}</small></label
+                >
+              } @empty {
+                <span>{{
+                  measurementSearch()
+                    ? 'No matching measurements'
+                    : 'No numeric measurements configured'
+                }}</span>
+                @if (measurementSearch()) {
+                  <button type="button" (click)="measurementSearch.set('')">Clear search</button>
+                }
+              }
+            </fieldset>
+          </div>
+        </details>
+      }
+      <button type="button" [attr.aria-pressed]="showAlarms()" (click)="toggleAlarms()">
+        <i class="fa-solid fa-bell" aria-hidden="true"></i> Alarms
+      </button>
+      <div class="chart-actions">
+        <button type="button" aria-label="Zoom timeline in" (click)="chart.zoomIn()">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Zoom timeline out" (click)="chart.zoomOut()">
+          <i class="fa-solid fa-minus" aria-hidden="true"></i>
+        </button>
+        <button
+          class="timeline-reset"
+          type="button"
+          (click)="clearIntervalFocus()"
+          [attr.aria-label]="detailOrigin() ? 'Return to full timeline range' : 'Reset zoom'"
+        >
+          {{ detailOrigin() ? 'Full range' : 'Reset zoom' }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-label]="historyLoading() ? 'Refreshing timeline' : 'Refresh timeline'"
+          [disabled]="historyLoading()"
+          (click)="refresh()"
+        >
+          <i class="fa-solid fa-rotate" [class.fa-spin]="historyLoading()" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  }
+  <factory-timeline-history-status
+    [diagnostic]="diagnostic()"
+    [rangeCaption]="rangeCaption()"
+    [timezone]="timezone()"
+    [following]="following()"
+    [connection]="connection()"
+    [limitedHistory]="limitedHistory()"
+    [stateLimited]="stateLimited()"
+    [stateLoading]="stateLoading()"
+    [stateError]="stateError()"
+    [lanes]="lanes()"
+    [historyLoading]="historyLoading()"
+    [startLabel]="formatTime(start())"
+    [endLabel]="formatTime(end())"
+    (detailRequested)="loadVisibleRange()"
+  />
+  @if (diagnostic() && !measurements().length) {
+    <p class="notice">No numeric measurements are configured on this asset.</p>
+  }
+  @if (selectedInterval(); as interval) {
+    <div class="interval-focus" tabindex="-1" role="group" aria-label="Selected state interval">
+      <strong>{{ interval.state || 'No data' }}</strong
+      ><time>{{ formatIntervalTime(interval.start) }}</time
+      ><span>{{ intervalDuration(interval) }}</span>
+      @if (!detailOrigin()) {
+        <button type="button" (click)="clearIntervalFocus()" aria-label="Clear interval focus">
+          Clear focus
+        </button>
+      }
+    </div>
+  }
+  @if (diagnostic() && replayOpen()) {
+    <factory-machine-replay
+      [start]="displayedRange().start"
+      [end]="displayedRange().end"
+      [historyStart]="start()"
+      [historyEnd]="end()"
+      [timezone]="timezone()"
+      [states]="stateSamples()"
+      [lanes]="lanes()"
+      [alarms]="replayAlarmTimes()"
+      [loading]="historyLoading()"
+      [stateError]="stateError()"
+      (cursor)="replayTime.set($event)"
+      (closed)="closeReplay(true)"
+    />
+  }
+  <factory-synchronized-timeline-chart
+    #chart
+    [diagnostic]="diagnostic()"
+    [replayTime]="replayOpen() ? replayTime() : null"
+    (replaySeek)="seekReplay($event)"
+    [eventTime]="selectedAlarm()?.createdTime || 0"
+    (rangeChanged)="onZoom($event)"
+    [showAlarms]="showAlarms() && (!diagnostic() || alarms().length > 0)"
+    [alarms]="alarms()"
+    [alarmLoading]="alarmLoading()"
+    [alarmError]="alarmError()"
+    (alarmSelected)="inspectAlarm($event)"
+    [states]="stateSamples()"
+    [stateLoading]="stateLoading()"
+    [stateError]="stateError()"
+    [lanes]="lanes()"
+    [schedule]="schedule()"
+    [hasCalendar]="hasCalendar()"
+    [start]="start()"
+    [end]="end()"
+    [timezone]="timezone()"
+  />
+  @if (!diagnostic() && !stateLoading() && !stateError() && intervals().length) {
+    <factory-timeline-interval-list
+      [intervals]="intervals()"
+      [filteredIntervals]="filteredIntervals()"
+      [intervalFilter]="intervalFilter()"
+      [intervalOrder]="intervalOrder()"
+      [intervalLimit]="intervalLimit()"
+      [selectedInterval]="selectedInterval()"
+      [timezone]="timezone()"
+      (filterChanged)="changeIntervalFilter($event)"
+      (orderChanged)="intervalOrder.set($event); intervalLimit.set(50)"
+      (focused)="focusInterval($event)"
+      (moreRequested)="intervalLimit.set(intervalLimit() + 50)"
+    />
+  }
+  <factory-timeline-alarm-events
+    [diagnostic]="diagnostic()"
+    [showAlarms]="showAlarms()"
+    [alarms]="alarms()"
+    [alarmLoading]="alarmLoading()"
+    [alarmError]="alarmError()"
+    [alarmLimited]="alarmLimited()"
+    [timezone]="timezone()"
+    [shortRange]="end() - start() < 120000"
+    (inspected)="inspectAlarm($event)"
+    (focused)="focusAlarm($event)"
+  />
+  <div class="timeline-key" aria-label="State legend">
+    @for (state of ['RUNNING', 'IDLE', 'STOPPED', 'SETUP', 'FAULT']; track state) {
+      <span
+        ><i
+          [style.background]="'var(--tx-floor-' + state.toLowerCase() + '-header)'"
+          aria-hidden="true"
+        ></i
+        >{{ state }}</span
+      >
+    }
+    <span><i class="no-data" aria-hidden="true"></i>No data</span>
+    @if (!diagnostic()) {
+      <span class="schedule-note">Schedule lane: saved calendar</span>
+    }
+  </div>
+</section>
+
+<ng-template #customRange>
+  <details #rangePopover class="custom-range">
+    <summary
+      [attr.aria-label]="diagnostic() ? 'Custom range' : null"
+      [title]="diagnostic() ? 'Custom date and time range' : ''"
+    >
+      @if (diagnostic()) {
+        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+      } @else {
+        Custom range
+      }
+    </summary>
+    <div class="popover">
+      <label
+        >From<input
+          type="datetime-local"
+          [value]="fromText()"
+          (input)="fromText.set($any($event.target).value)"
+      /></label>
+      <label
+        >To<input
+          type="datetime-local"
+          [value]="toText()"
+          (input)="toText.set($any($event.target).value)"
+      /></label>
+      <span>{{ timezone() }}</span
+      ><button type="button" (click)="applyCustom(rangePopover)">Apply</button>
+      @if (rangeError()) {
+        <p role="alert">{{ rangeError() }}</p>
+      }
+    </div>
+  </details>
+</ng-template>

@@ -1,0 +1,76 @@
+<section
+  class="canvas"
+  [class.editing]="editing()"
+  aria-label="Dashboard canvas"
+  [attr.inert]="saving() ? '' : null"
+>
+  <gridster [options]="editing() ? editGridOptions : gridOptions">
+    @for (w of widgets(); track w.id) {
+      <gridster-item [item]="w.layout"
+        ><article
+          class="widget"
+          [class.accent]="w.appearance === 'accent'"
+          [class.active-widget]="selectedWidgetId() === w.id"
+        >
+          <header>
+            <h2>{{ w.title }}</h2>
+            @if (editing()) {
+              <div class="widget-actions">
+                <button
+                  mat-icon-button
+                  class="drag-handle"
+                  [attr.aria-label]="'Move ' + w.title"
+                  (keydown)="moveRequested.emit({ event: $event, widget: w })"
+                  title="Drag or use arrow keys"
+                >
+                  <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></button
+                ><button
+                  mat-icon-button
+                  [attr.aria-label]="'Configure ' + w.title"
+                  (click)="configureRequested.emit(w.id)"
+                  [disabled]="saving()"
+                >
+                  <i class="fa-solid fa-gear" aria-hidden="true"></i></button
+                ><button
+                  mat-icon-button
+                  [attr.aria-label]="'Remove ' + w.title"
+                  (click)="removeRequested.emit(w)"
+                  [disabled]="saving()"
+                >
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            }
+          </header>
+          @if (summary(w.type)) {
+            <factory-site-summary
+              [type]="w.type"
+              [rows]="rows()"
+              [now]="now()"
+              [preview]="editing()"
+            />
+          } @else {
+            <factory-site-widget
+              [widget]="w"
+              [asset]="model(w)"
+              [loading]="!!w.assetId && !model(w) && !sourceError(w)"
+              [point]="point(w)"
+              [overview]="overview(w)"
+              [error]="sourceError(w)"
+              [now]="now()"
+              [preview]="editing()"
+            />
+          }</article
+      ></gridster-item>
+    }
+  </gridster>
+  @if (!widgets().length) {
+    <div class="empty-canvas">
+      <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i
+      ><strong>{{ editing() ? 'Add your first widget' : 'No widgets in this dashboard' }}</strong>
+      @if (editing()) {
+        <span>Drag from the library or press Add.</span>
+      }
+    </div>
+  }
+</section>

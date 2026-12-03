@@ -1,0 +1,89 @@
+<div class="library-table" role="region" aria-label="Available dashboards" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col"><span class="sr-only">Favorite</span></th>
+        <th scope="col">Dashboard</th>
+        <th scope="col">Scope</th>
+
+        @if (designActions()) {
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (d of rows(); track d.key) {
+        <tr>
+          <td>
+            <button
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="
+                (favorites().includes(d.key) ? 'Remove favorite: ' : 'Add favorite: ') +
+                d.name +
+                ' · ' +
+                d.ownerName
+              "
+              [attr.aria-pressed]="favorites().includes(d.key)"
+              (click)="favoriteToggled.emit(d)"
+            >
+              <i
+                class="fa-star"
+                [class.fa-solid]="favorites().includes(d.key)"
+                [class.fa-regular]="!favorites().includes(d.key)"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </td>
+          <th scope="row">
+            <a [routerLink]="readHref(d)" [attr.aria-label]="d.name + ' · ' + d.ownerName"
+              ><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>{{ d.name }}</a
+            >
+            <small class="mobile-owner">{{ scope(d) }}</small>
+          </th>
+          <td [title]="path(d)">{{ scope(d) }}</td>
+          @if (designActions()) {
+            <td class="dashboard-actions">
+              @if (editableKeys().includes(d.key)) {
+                <a
+                  mat-button
+                  [routerLink]="
+                    d.ownerType === 'MACHINE'
+                      ? ['/dashboards/assets', d.ownerId, d.id, 'edit']
+                      : d.href
+                  "
+                  [queryParams]="
+                    d.ownerType === 'FACTORY'
+                      ? { edit: '1', returnTo: editorQuery().returnTo }
+                      : editorQuery()
+                  "
+                  [attr.aria-label]="'Edit ' + d.name"
+                  >Edit</a
+                >
+              }
+              @if (d.ownerType === 'MACHINE') {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [matMenuTriggerFor]="moreActions"
+                  [attr.aria-label]="'Actions for ' + d.name + ' · ' + d.ownerName"
+                  title="Dashboard actions"
+                >
+                  <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                </button>
+                <mat-menu #moreActions="matMenu">
+                  <a
+                    mat-menu-item
+                    [routerLink]="['/dashboards/assets', d.ownerId]"
+                    [attr.aria-label]="'Manage dashboards for ' + d.ownerName"
+                    >Manage asset dashboards</a
+                  >
+                </mat-menu>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

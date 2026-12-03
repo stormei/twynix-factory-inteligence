@@ -1,0 +1,42 @@
+<section>
+  <h2>Landing and display</h2>
+  <label class="twx-field"
+    >Landing dashboard<select
+      class="twx-input"
+      [ngModel]="landingValue()"
+      (ngModelChange)="landingChanged.emit($event)"
+    >
+      <option value="">My assets</option>
+      @for (a of draft().assets; track a.assetId) {
+        @for (d of catalogs()[a.assetId] || []; track d.id) {
+          @if (a.dashboardIds.includes(d.id)) {
+            <option [value]="a.assetId + '|' + d.id">
+              {{ assetName(a.assetId) }} · {{ d.name }}
+            </option>
+          }
+        }
+      }
+    </select></label
+  >
+  <label
+    ><input
+      type="checkbox"
+      [ngModel]="draft().display.rotate"
+      (ngModelChange)="rotationChanged.emit($event)"
+    />
+    Rotate this asset’s dashboards in display mode</label
+  >
+  <label class="twx-field"
+    >Seconds per dashboard<input
+      class="twx-input"
+      type="number"
+      min="30"
+      max="3600"
+      [ngModel]="draft().display.intervalSeconds"
+      (ngModelChange)="intervalChanged.emit($event)"
+  /></label>
+  <p class="scope">Only assigned dashboards rotate. Viewers can pause or exit.</p>
+  <a mat-button [routerLink]="['/configuration']" [queryParams]="{ section: 'connection' }"
+    >Connection settings</a
+  >
+</section>

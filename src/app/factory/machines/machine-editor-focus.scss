@@ -1,0 +1,28 @@
+.page-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.configuration-heading {
+  display: grid;
+  gap: 4px;
+}
+.configuration-mode {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+
+factory-engineering-editor-header {
+  scroll-margin-top: calc(var(--tx-app-header-height, 64px) + 16px);
+}
+.calendar-setup {
+  border-top: 1px solid var(--tx-border-subtle);
+  margin: 0 24px 24px;
+  summary {
+    width: fit-content;
+    padding: 12px 0;
+    cursor: pointer;
+    color: var(--tx-color-link);
+    font-size: var(--tx-font-size-sm);
+  }
+}

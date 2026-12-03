@@ -1,0 +1,19 @@
+@use './settings-section' as section;
+:host {
+  display: contents;
+}
+@include section.content;
+@include section.help;
+.connection-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--tx-text-subtle);
+}
+.connection-endpoint {
+  color: var(--tx-text-subtle);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

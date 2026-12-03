@@ -1,0 +1,329 @@
+<factory-engineering-editor-header
+  context="Configure asset"
+  [owner]="sectionLabel()"
+  [title]="
+    machineId() ? form.controls.label.value || form.controls.name.value || 'Asset' : 'New asset'
+  "
+  [busy]="saving() || loading()"
+  [dirty]="hasUnsavedChanges()"
+  [newItem]="!machineId()"
+  [openHref]="machineId() ? '/machines/' + machineId() : ''"
+  openLabel="View asset"
+  (closed)="leaveEditor()"
+/>
+
+@if (loading()) {
+  <div class="state-panel" aria-live="polite">Loading asset…</div>
+} @else if (loadFailed()) {
+  <div class="state-panel state-panel--error" role="alert">
+    <span>{{ error() }}</span
+    ><button mat-button type="button" (click)="retryLoad()">Retry</button>
+  </div>
+} @else {
+  <form
+    class="editor-card twx-card"
+    [class.editor-card--new]="!machineId()"
+    [formGroup]="form"
+    (ngSubmit)="saveCurrentTab()"
+    novalidate
+  >
+    <twx-asset-workspace navigationLabel="Properties & capabilities" [focused]="!machineId()">
+      <div asset-navigation>
+        <factory-machine-property-tree
+          [nodes]="propertyNodes()"
+          [selectedId]="selectedPropertyId()"
+          [disabled]="saving()"
+          (selected)="selectProperty($event)"
+          (add)="addFromTree($event)"
+        />
+      </div>
+
+      <div class="editor-main">
+        @if (machineId()) {
+          <div [hidden]="activeTab() !== 10">
+            <factory-asset-dashboard-launch-editor
+              [assetId]="machineId()!"
+              [presentation]="savedPresentation()"
+              [active]="activeTab() === 10"
+              [disabled]="saving()"
+              (saving)="saving.set($event)"
+              (saved)="dashboardLaunchSaved($event)"
+            />
+          </div>
+        }
+        <div [hidden]="activeTab() !== 9">
+          <factory-asset-nameplate-editor
+            [identity]="savedIdentity()"
+            [assetId]="machineId()"
+            [assetName]="form.controls.label.value || form.controls.name.value"
+            [saving]="saving()"
+            (save)="saveNameplate($event)"
+            (detailsRequested)="selectSetupProperty('details')"
+          />
+        </div>
+        @if (activeTab() === 0 && machineId()) {
+          <factory-machine-setup-checklist
+            [machineId]="machineId()"
+            [disabled]="saving()"
+            (selected)="selectSetupProperty($event)"
+          />
+        }
+
+        <section class="tab-content" [hidden]="activeTab() !== 8">
+          <factory-asset-cameras-section
+            [cameras]="cameras()"
+            [selectedCamera]="selectedCamera()"
+            [active]="activeTab() === 8"
+            [usedCameraIds]="usedCameraIds()"
+            [saving]="saving()"
+            [dirty]="camerasDirty()"
+            [error]="error()"
+            (configure)="configureCamera($event)"
+            (remove)="removeCamera($event)"
+            (selected)="
+              selectProperty({
+                id: 'camera:' + $event.id,
+                label: $event.name,
+                tab: 8,
+                icon: 'fa-video',
+              })
+            "
+            (discard)="discardCameras()"
+            (save)="saveCameras()"
+          />
+        </section>
+        <div [hidden]="activeTab() !== 7">
+          <factory-machine-calendar
+            [machineId]="machineId()"
+            [calendar]="productionCalendar()"
+            (saved)="calendarSaved($event)"
+            (busy)="saving.set($event)"
+          />
+          <details class="calendar-setup">
+            <summary>Availability setup</summary>
+            <div class="calendar-calculations">
+              @if (activeTab() === 7) {
+                <factory-availability-setup
+                  [machineId]="machineId()"
+                  [calendarRevision]="productionCalendar()"
+                  (busyChange)="saving.set($event)"
+                />
+              }
+              @if (activeTab() === 7 && machineId()) {
+                <factory-availability-setup
+                  [machineId]="machineId()!"
+                  [kind]="'current-shift'"
+                  [calendarRevision]="productionCalendar()"
+                  (busyChange)="saving.set($event)"
+                />
+              }
+            </div>
+          </details>
+        </div>
+        <div class="tab-content machine-tab" [hidden]="activeTab() !== 0">
+          <factory-asset-details-section
+            [form]="form"
+            [machineId]="machineId()"
+            [starter]="starter()"
+            [monitoringPurpose]="monitoringPurpose()"
+            [machineFeaturesConfigured]="machineFeaturesConfigured()"
+            [locationLabel]="assetLocationLabel()"
+            [canMove]="canMoveAsset()"
+            [saving]="saving()"
+            (starterChange)="selectStarter($event)"
+            (purposeChange)="selectMonitoringPurpose($event)"
+            (moveRequested)="locationMoves.move(machineId())"
+          >
+            @if (machineId()) {
+              <factory-asset-image-editor
+                [assetId]="machineId()!"
+                [presentation]="savedPresentation()"
+                [disabled]="saving()"
+                (saving)="saving.set($event)"
+                (saved)="dashboardLaunchSaved($event)"
+              />
+            }
+          </factory-asset-details-section>
+        </div>
+        <div class="tab-content measurements-tab" [hidden]="activeTab() !== 1">
+          <factory-asset-measurements-section
+            [selectedMeasurement]="selectedMeasurement()"
+            [hasMeasurements]="additionalTelemetry().length > 0"
+            [machineId]="machineId()"
+            [active]="activeTab() === 1"
+            [saving]="saving()"
+            [measurementNameTouched]="measurementNameTouched()"
+            [measurementDisplayError]="measurementDisplayError()"
+            [canOpenMeasurementTrends]="canOpenMeasurementTrends()"
+            [canConfigureAlarms]="access.canConfigure()"
+            (changed)="updateMeasurement($event)"
+            (displayChanged)="updateMeasurementDisplay($event.field, $event.event)"
+            (nameTouched)="measurementNameTouched.set(true)"
+            (unitValidityChanged)="measurementUnitValid.set($event)"
+            (sourceChanged)="changeMeasurementSource($event)"
+            (removeRequested)="measurementRemovalRequested.set(true)"
+            (addRequested)="addFromTree('measurement')"
+            (trendsRequested)="openMeasurementTrends()"
+            (alarmRequested)="configureMeasurementAlarm()"
+          />
+        </div>
+        <div class="tab-content state-monitoring-tab" [hidden]="activeTab() !== 2">
+          @if (machineSetupVisible()) {
+            <factory-machine-state-mapping-editor
+              [machineId]="machineId()"
+              (mappingChange)="stateMappingChanged($event)"
+              (mappingTested)="stateMappingTested($event)"
+            />
+          }
+        </div>
+        <div class="tab-content attributes-tab" [hidden]="activeTab() !== 4">
+          <factory-asset-attributes-section
+            [entries]="attributeEntries()"
+            [selectedId]="selectedPropertyId()"
+            [error]="attributeError()"
+            [saving]="saving()"
+            (add)="addFromTree('attribute')"
+            (changed)="updateAttribute($event.key, $event.previous, $event.event)"
+            (remove)="removeAttribute($event)"
+          />
+        </div>
+
+        @if (error(); as message) {
+          <div class="editor-error" role="alert">{{ message }}</div>
+        }
+
+        <footer
+          [hidden]="activeTab() >= 5 || (activeTab() === 1 && !selectedMeasurement())"
+          class="editor-actions"
+        >
+          @if (activeTab() === 0) {
+            @if (machineId()) {
+              <span class="save-hint">{{
+                identityChanged() ? 'Unsaved changes' : 'No changes'
+              }}</span>
+            }
+            @if (machineId() && identityChanged()) {
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving()"
+                (click)="discardIdentityChanges()"
+              >
+                Discard
+              </button>
+            }
+            <button
+              mat-flat-button
+              class="twx-button twx-button--primary"
+              type="submit"
+              [disabled]="saving() || (!!machineId() && !identityChanged())"
+            >
+              {{ saving() ? 'Saving…' : machineId() ? 'Save details' : 'Create asset' }}
+            </button>
+          } @else if (activeTab() === 1) {
+            @if (measurementRemovalRequested()) {
+              <span class="save-hint">Remove this measurement?</span>
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving()"
+                (click)="measurementRemovalRequested.set(false)"
+              >
+                Cancel
+              </button>
+              <button
+                mat-flat-button
+                class="fi-destructive-primary"
+                type="button"
+                [disabled]="saving()"
+                (click)="removeSelectedMeasurement()"
+              >
+                Remove
+              </button>
+            } @else {
+              @if (measurementDirty() || !measurementUnitValid() || measurementDisplayError()) {
+                <span class="save-hint unsaved-hint"
+                  ><i class="fa-solid fa-circle" aria-hidden="true"></i>Unsaved changes</span
+                >
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="discardMeasurementChanges()"
+                >
+                  Discard
+                </button>
+              } @else {
+                <span class="save-hint">No changes</span>
+              }
+              <button
+                mat-flat-button
+                class="twx-button twx-button--primary"
+                type="submit"
+                [disabled]="
+                  saving() ||
+                  (!machineId() && form.invalid) ||
+                  !measurementDirty() ||
+                  !measurementUnitValid() ||
+                  !!measurementDisplayError()
+                "
+              >
+                {{ saving() ? 'Saving…' : 'Save measurement' }}
+              </button>
+            }
+          } @else if (activeTab() === 2) {
+            <span
+              class="save-hint"
+              [class.field-error]="mappingEditor()?.hasTestError()"
+              [attr.role]="mappingEditor()?.hasTestError() ? 'alert' : 'status'"
+              >{{ mappingEditor()?.validationMessage() }}</span
+            >
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="saving() || !mappingEditor()?.canTest()"
+              (click)="mappingEditor()?.testMapping()"
+            >
+              {{ mappingEditor()?.isTesting() ? 'Testing…' : 'Test all mappings' }}
+            </button>
+            <button
+              mat-flat-button
+              class="twx-button twx-button--primary"
+              type="submit"
+              [disabled]="
+                saving() ||
+                (!machineId() && form.invalid) ||
+                !stateMappingValidated() ||
+                !mappingEditor()?.hasUnsavedChanges()
+              "
+            >
+              {{ saving() ? 'Saving…' : 'Save state monitoring' }}
+            </button>
+          } @else if (activeTab() === 4) {
+            @if (attributesDirty()) {
+              <span class="save-hint unsaved-hint"
+                ><i class="fa-solid fa-circle" aria-hidden="true"></i>Unsaved changes</span
+              >
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving()"
+                (click)="discardAttributeChanges()"
+              >
+                Discard
+              </button>
+            }
+            <button
+              mat-flat-button
+              class="twx-button twx-button--primary"
+              type="submit"
+              [disabled]="saving() || (!machineId() && form.invalid) || !attributesDirty()"
+            >
+              {{ saving() ? 'Saving…' : 'Save attributes' }}
+            </button>
+          }
+        </footer>
+      </div>
+    </twx-asset-workspace>
+  </form>
+}

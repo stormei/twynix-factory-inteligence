@@ -1,0 +1,76 @@
+<div class="settings-content" [formGroup]="form()">
+  <h2>Appearance</h2>
+  <h3>Display mode</h3>
+  <div class="color-scheme-options" role="group" aria-label="Display mode">
+    <button
+      type="button"
+      class="theme-option"
+      [class.selected]="colorScheme() === 'light'"
+      [attr.aria-pressed]="colorScheme() === 'light'"
+      (click)="schemeChanged.emit('light')"
+    >
+      <i class="fa-solid fa-sun" aria-hidden="true"></i>Light
+    </button>
+    <button
+      type="button"
+      class="theme-option"
+      [class.selected]="colorScheme() === 'dark'"
+      [attr.aria-pressed]="colorScheme() === 'dark'"
+      (click)="schemeChanged.emit('dark')"
+    >
+      <i class="fa-solid fa-moon" aria-hidden="true"></i>Dark
+    </button>
+  </div>
+  <h3>Color palette</h3>
+  <div class="theme-options" role="group" aria-label="Color themes">
+    @for (preset of presets; track preset.id) {
+      <button
+        type="button"
+        class="theme-option"
+        [class.selected]="presetSelected(preset.id)"
+        [attr.aria-pressed]="presetSelected(preset.id)"
+        (click)="presetChosen.emit(preset.id)"
+      >
+        <span class="theme-swatch" [style.background]="preset.headerSurface"
+          ><i [style.background]="preset.primary"></i></span
+        >{{ preset.name }}
+        @if (presetSelected(preset.id)) {
+          <i class="fa-solid fa-check" aria-hidden="true"></i>
+        }
+      </button>
+    }
+  </div>
+  <details>
+    <summary>Custom colors</summary>
+    <div class="color-fields">
+      <label class="twx-field"
+        ><span>Accent</span><input aria-label="Accent color" type="color" formControlName="primary"
+      /></label>
+      <label class="twx-field"
+        ><span>Buttons</span
+        ><input aria-label="Button color" type="color" formControlName="primaryStrong"
+      /></label>
+      <label class="twx-field"
+        ><span>Header</span
+        ><input aria-label="Header color" type="color" formControlName="headerSurface"
+      /></label>
+    </div>
+  </details>
+  <aside class="settings-preview">
+    <span class="preview-label">Live preview · Save theme to keep changes</span>
+    <div
+      class="brand-preview"
+      [style.background]="form().controls.headerSurface.value"
+      aria-label="Theme preview"
+    >
+      <span>Factory Intelligence</span
+      ><span class="preview-active" [style.borderColor]="form().controls.primary.value">Assets</span
+      ><span class="preview-button" [style.background]="form().controls.primaryStrong.value"
+        >Save</span
+      >
+    </div>
+  </aside>
+  @if (error()) {
+    <p class="failure" role="alert">{{ error() }}</p>
+  }
+</div>

@@ -1,0 +1,26 @@
+:host {
+  display: contents;
+}
+nav {
+  padding: 0;
+  overflow: auto;
+}
+.tree-label {
+  text-align: left;
+  overflow: hidden;
+}
+.selected {
+  background: var(--tx-surface-2);
+  color: var(--tx-color-link);
+}
+mat-tree {
+  background: transparent;
+}
+mat-tree-node {
+  min-height: 40px;
+}
+@media (max-width: 700px) {
+  nav {
+    max-height: 280px;
+  }
+}

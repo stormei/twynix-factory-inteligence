@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TwynIX · Navigation study</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="#/monitor"
+        ><span class="brand-mark">BMo</span
+        ><span><strong>Brunvoll</strong><small>Factory intelligence</small></span></a
+      >
+      <nav id="primary" aria-label="Main navigation"></nav>
+      <div class="utilities" id="utilities"></div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="study-bar">
+      <span
+        ><strong>Navigation study</strong
+        ><span class="optional"> · sample data · changes stay in this preview</span></span
+      ><label
+        >Preview as
+        <select id="role">
+          <option value="engineer">Engineer</option>
+          <option value="admin">Tenant administrator</option>
+          <option value="management">Management</option>
+          <option value="viewer">Viewer · M10 + M11</option>
+        </select></label
+      ><button id="reset" class="text-button">Reset preview</button>
+    </footer>
+    <dialog id="picker" aria-labelledby="picker-title"></dialog>
+    <dialog id="leave" aria-labelledby="leave-title">
+      <header><h2 id="leave-title">Discard changes?</h2></header>
+      <p>Changes in this preview have not been saved.</p>
+      <footer>
+        <button id="stay">Keep editing</button
+        ><button id="discard" class="danger">Discard changes</button>
+      </footer>
+    </dialog>
+    <button id="display-exit" data-action="exit-display" class="display-exit quiet" hidden>
+      Exit display
+    </button>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <script src="/echarts.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+@let revision = this.revision();
+@if (kind() === 'shifts') {
+  <div class="list-heading">
+    <h3>Weekly shifts</h3>
+    @if (editable()) {
+      <button mat-button type="button" [disabled]="saving()" (click)="shiftAdded.emit()">
+        Add shift
+      </button>
+    }
+  </div>
+  <div class="entry-list">
+    @for (shift of revision.shifts; track shift.id) {
+      <div class="entry">
+        <div>
+          <strong>{{ shift.name }}</strong
+          ><span>{{ weekdays(shift) }}</span>
+        </div>
+        <div>
+          <strong>{{ shift.start }}–{{ shift.end }}</strong
+          ><span
+            >{{ shift.end < shift.start ? 'Next day · ' : '' }}{{ shift.breaks.length }} excluded
+            breaks</span
+          >
+        </div>
+        @if (editable()) {
+          <div class="entry-actions">
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving()"
+              (click)="shiftEdited.emit(shift)"
+            >
+              Edit</button
+            ><button
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="'Remove shift ' + shift.name"
+              [disabled]="saving()"
+              (click)="shiftRemoved.emit(shift.id)"
+            >
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="empty">No weekly shifts.</div>
+    }
+  </div>
+} @else {
+  <div class="list-heading">
+    <h3>Date exceptions</h3>
+    @if (editable()) {
+      <button mat-button type="button" [disabled]="saving()" (click)="exceptionAdded.emit()">
+        Add exception
+      </button>
+    }
+  </div>
+  <div class="entry-list">
+    @for (exception of revision.exceptions; track exception.id) {
+      <div class="entry">
+        <div>
+          <strong>{{ exception.reason }}</strong
+          ><span>{{ exception.date }}</span>
+        </div>
+        <div>
+          @if (exception.windows.length) {
+            @for (window of exception.windows; track $index) {
+              <strong>{{ window.start }}–{{ window.end }}</strong>
+            }
+          } @else {
+            <strong>No production</strong>
+          }
+        </div>
+        @if (editable()) {
+          <div class="entry-actions">
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving()"
+              (click)="exceptionEdited.emit(exception)"
+            >
+              Edit</button
+            ><button
+              mat-icon-button
+              type="button"
+              [attr.aria-label]="'Remove exception ' + exception.reason"
+              [disabled]="saving()"
+              (click)="exceptionRemoved.emit(exception.id)"
+            >
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="empty">No date exceptions.</div>
+    }
+  </div>
+}

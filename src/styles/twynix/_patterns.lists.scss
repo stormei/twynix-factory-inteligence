@@ -1,0 +1,137 @@
+/* Shared application-list workspace. Material owns control behaviour; Twynix
+ * owns the compact industrial layout and visual hierarchy. */
+.twx-list-page {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--tx-page-padding-y) var(--tx-page-padding-x);
+  background: var(--tx-app-background);
+  color: var(--tx-text-default);
+}
+
+.twx-list-layout {
+  display: grid;
+  grid-template-columns: var(--tx-side-nav-width) minmax(0, 1fr);
+  gap: var(--tx-space-7);
+  align-items: start;
+}
+
+.twx-list-main {
+  min-width: 0;
+}
+
+.twx-list-toolbar {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tx-space-5);
+  margin-bottom: var(--tx-space-5);
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-md);
+  font-weight: var(--tx-font-weight-medium);
+}
+
+.twx-table-shell {
+  overflow: hidden;
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: var(--tx-radius-lg);
+  background: var(--tx-surface-1);
+  box-shadow: var(--tx-shadow-surface);
+}
+
+.twx-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.twx-table.twx-table th,
+.twx-table.twx-table td {
+  height: 52px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--tx-border-subtle);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.twx-table.twx-table th {
+  height: 44px;
+  background: var(--tx-surface-3);
+  color: var(--tx-text-muted);
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-bold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.twx-table.twx-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.twx-table.twx-table tbody tr:hover {
+  background: var(--tx-surface-2);
+}
+
+.twx-table__interactive-row {
+  cursor: pointer;
+}
+
+.twx-table__interactive-row:focus-visible {
+  outline: none;
+  box-shadow: inset var(--tx-focus-ring-strong);
+}
+
+.twx-alert {
+  display: flex;
+  min-height: var(--tx-control-height);
+  align-items: center;
+  gap: var(--tx-space-3);
+  margin-bottom: var(--tx-space-5);
+  padding: var(--tx-space-3) var(--tx-space-5);
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-md);
+  background: var(--tx-surface-2);
+  color: var(--tx-text-secondary);
+  font-size: var(--tx-font-size-md);
+  font-weight: var(--tx-font-weight-medium);
+}
+
+.twx-alert--success {
+  border-color: var(--tx-border-success);
+  background: var(--tx-surface-success);
+  color: var(--tx-text-success);
+}
+
+.twx-alert--warning {
+  border-color: var(--tx-border-warning);
+  background: var(--tx-surface-warning);
+  color: var(--tx-text-warning);
+}
+
+.twx-alert--danger {
+  border-color: var(--tx-border-danger);
+  background: var(--tx-surface-danger);
+  color: var(--tx-text-danger);
+}
+
+.twx-alert__close {
+  margin-left: auto;
+  color: inherit;
+}
+
+.twx-row-actions {
+  color: var(--tx-text-muted);
+}
+
+@media (max-width: 900px) {
+  .twx-list-page {
+    padding: var(--tx-space-5);
+  }
+
+  .twx-list-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .twx-table-shell {
+    overflow-x: auto;
+  }
+}

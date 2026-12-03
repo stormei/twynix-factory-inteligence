@@ -1,0 +1,18 @@
+h2 {
+  font-size: 14px;
+  margin: 0;
+}
+.muted {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+.error {
+  color: var(--tx-state-fault-text);
+  font-size: 13px;
+  padding: 8px 0;
+}
+@media (max-width: 760px) {
+  .muted {
+    font-size: 11px;
+  }
+}

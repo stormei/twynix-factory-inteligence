@@ -1,0 +1,601 @@
+// Include theming for Angular Material with `mat.theme()`.
+// This Sass mixin will define CSS variables that are used for styling Angular Material
+// components according to the Material 3 design spec.
+// Learn more about theming and how to use it for your application's
+// custom components at https://material.angular.dev/guide/theming
+@use '@angular/material' as mat;
+@use './styles/tokens';
+@use './styles/twynix-ui';
+@use './styles/product-design' as product;
+@use './styles/monitoring-study';
+@import 'vis-timeline/styles/vis-timeline-graph2d.min.css';
+@import '@fullcalendar/angular/skeleton.css';
+@import '@fullcalendar/angular/themes/classic/theme.css';
+@import '@fullcalendar/angular/themes/classic/palette.css';
+
+.operation-snackbar {
+  @include mat.snack-bar-overrides(
+    (
+      container-color: var(--tx-surface-1),
+      supporting-text-color: var(--tx-text-default),
+    )
+  );
+}
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: (
+        plain-family: (
+          'Inter',
+          sans-serif,
+        ),
+        brand-family: (
+          'Inter',
+          sans-serif,
+        ),
+        regular-weight: 400,
+        medium-weight: 500,
+        bold-weight: 700,
+      ),
+      density: 0,
+    )
+  );
+}
+
+html {
+  @include product.controls;
+}
+
+body {
+  // Inherit the saved light/dark preference from the application root.
+  color-scheme: inherit;
+
+  // Set a default background, font and text colors for the application using
+  // Angular Material's system-level CSS variables. Learn more about these
+  // variables at https://material.angular.dev/guide/system-variables
+  background-color: var(--tx-app-background);
+  color: var(--tx-text-default);
+  font: var(--mat-sys-body-medium);
+
+  // Reset the user agent margin.
+  margin: 0;
+  height: 100%;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  font-size: var(--tx-font-size-lg);
+  line-height: 1.45;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline-color: var(--tx-color-primary);
+}
+
+.picker-control {
+  display: grid;
+  min-width: 0;
+  gap: var(--tx-space-2);
+}
+.selected-binding {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  align-items: center;
+  gap: var(--tx-space-3);
+  padding: 0 var(--tx-space-3);
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  color: var(--tx-color-link);
+}
+.selected-binding > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.selected-binding small {
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-xs);
+}
+.selected-binding strong {
+  overflow: hidden;
+  color: var(--tx-text-strong);
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selected-binding code {
+  max-width: 45%;
+  overflow: hidden;
+  padding: 4px 7px;
+  border-radius: var(--tx-radius-xs);
+  background: var(--tx-surface-2);
+  color: var(--tx-text-secondary);
+  font-size: var(--tx-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-trigger,
+.picker-cancel,
+.picker-confirm {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tx-space-2);
+  padding: 0 var(--tx-space-3);
+  border: 1px solid var(--tx-border-default);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-secondary);
+  font: inherit;
+  font-size: var(--tx-font-size-sm);
+  cursor: pointer;
+}
+.picker-trigger {
+  width: fit-content;
+  border-color: var(--tx-border-info);
+  color: var(--tx-color-link);
+  font-weight: var(--tx-font-weight-medium);
+}
+.picker-trigger:hover,
+.picker-cancel:hover {
+  background: var(--tx-surface-3);
+}
+.picker-overlay {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(15 23 42 / 54%);
+  backdrop-filter: blur(2px);
+}
+.picker-dialog {
+  display: grid;
+  width: min(100%, 1040px);
+  height: min(720px, calc(100vh - 48px));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-md);
+  background: var(--tx-surface-1);
+  box-shadow: 0 24px 70px rgb(15 23 42 / 28%);
+}
+.picker-dialog__header {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tx-space-4);
+  padding: 12px var(--tx-space-5);
+  border-bottom: 1px solid var(--tx-border-muted);
+}
+.picker-dialog__header > div {
+  display: grid;
+  gap: 2px;
+}
+.picker-dialog__header small {
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.picker-dialog__header h2 {
+  margin: 0;
+  color: var(--tx-text-strong);
+  font-size: 20px;
+  font-weight: var(--tx-font-weight-semibold);
+  letter-spacing: -0.02em;
+}
+.dialog-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--tx-radius-sm);
+  background: transparent;
+  color: var(--tx-text-secondary);
+  cursor: pointer;
+}
+.dialog-close:hover {
+  background: var(--tx-surface-3);
+}
+.picker-dialog > ng-container {
+  min-height: 0;
+}
+.browser--dialog {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  grid-template-columns: minmax(220px, 0.38fr) minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+}
+.picker-dialog__footer {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tx-space-4);
+  padding: 10px var(--tx-space-5);
+  border-top: 1px solid var(--tx-border-muted);
+  background: var(--tx-surface-1);
+}
+.selection-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--tx-space-3);
+  color: var(--tx-color-link);
+}
+.selection-summary > span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.selection-summary small {
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-xs);
+}
+.selection-summary strong {
+  overflow: hidden;
+  color: var(--tx-text-strong);
+  font-size: var(--tx-font-size-sm);
+  font-weight: var(--tx-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selection-summary b {
+  padding: 0 6px;
+  color: var(--tx-text-subtle);
+  font-weight: var(--tx-font-weight-regular);
+}
+.selection-summary--empty {
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-sm);
+}
+.picker-dialog__actions {
+  display: flex;
+  flex: none;
+  gap: var(--tx-space-2);
+}
+.picker-confirm {
+  border-color: var(--tx-color-primary-strong);
+  background: var(--tx-color-primary-strong);
+  color: #fff;
+}
+.picker-confirm:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.picker-confirm:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.editor-tabs .mat-mdc-tab-header {
+  padding: 0 30px;
+  border-bottom: 1px solid var(--tx-border-muted);
+  background: var(--tx-surface-1);
+}
+.editor-tabs .mat-mdc-tab {
+  min-width: 150px;
+  height: 62px;
+}
+.editor-tabs .mdc-tab__text-label {
+  gap: 10px;
+  color: var(--tx-text-secondary);
+  font:
+    500 var(--tx-font-size-sm) 'Inter',
+    sans-serif;
+}
+.editor-tabs .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label {
+  color: var(--tx-color-link);
+}
+.editor-tabs .tab-step {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: 50%;
+  color: var(--tx-text-subtle);
+  font-size: 11px;
+  font-weight: 600;
+}
+.editor-tabs .mat-mdc-tab.mdc-tab--active .tab-step {
+  border-color: var(--tx-color-primary-strong);
+  background: var(--tx-color-primary-strong);
+  color: #fff;
+}
+.editor-tabs .mat-mdc-tab-body-wrapper {
+  overflow: visible;
+}
+
+@media (max-width: 760px) {
+  .editor-tabs .mat-mdc-tab-header {
+    padding: 0 8px;
+  }
+  .editor-tabs .mat-mdc-tab {
+    min-width: 0;
+    flex: 1;
+  }
+  .browser--dialog {
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 0.4fr) minmax(250px, 0.6fr);
+  }
+  .picker-overlay {
+    padding: 8px;
+  }
+  .picker-dialog {
+    height: min(820px, calc(100vh - 16px));
+  }
+  .picker-dialog__footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .picker-dialog__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .selected-binding {
+    display: none;
+  }
+  .picker-trigger {
+    width: 100%;
+  }
+}
+/* You can add global styles to this file, and also import other style files */
+
+@include product.global-patterns;
+/* State-history widget controls live in the app stylesheet to stay below the component CSS budget. */
+.state-history-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.state-history-controls select,
+.state-history-controls button {
+  min-height: 28px;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: 4px;
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+  font: inherit;
+}
+.state-history-controls select {
+  padding: 2px 6px;
+}
+.state-history-controls button {
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.state-history-zoom-controls {
+  display: inline-flex;
+  gap: 2px;
+  border: 1px solid var(--tx-border-subtle);
+  border-radius: 4px;
+  padding: 2px;
+}
+.state-history-zoom-controls button {
+  border: 0;
+  padding: 2px 7px;
+}
+.state-history-zoom-controls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.state-history-note {
+  color: var(--tx-text-subtle);
+  font-size: var(--tx-font-size-xs);
+}
+.state-history-note--error {
+  color: var(--tx-text-danger);
+}
+.dashboard-live-widget:has(.state-history-toolbar) {
+  gap: 6px;
+  padding: 13px 16px;
+}
+.state-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.state-history-toolbar .state-change-current {
+  gap: 7px;
+}
+.state-history-toolbar .state-change-current time {
+  margin-left: 0;
+}
+.state-history-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--tx-text-muted);
+  font-size: 10px;
+}
+.state-history-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.state-history-key::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--key-color);
+  content: '';
+}
+.state-history-key--running {
+  --key-color: var(--tx-floor-running-header);
+}
+.state-history-key--idle {
+  --key-color: var(--tx-floor-idle-header);
+}
+.state-history-key--stopped {
+  --key-color: var(--tx-floor-stopped-header);
+}
+.state-history-key--setup {
+  --key-color: var(--tx-floor-setup-header);
+}
+.state-history-key--fault {
+  --key-color: var(--tx-floor-fault-header);
+}
+.state-history-key--missing {
+  --key-color: var(--tx-surface-3);
+}
+.state-history-key--missing::before {
+  border: 1px solid var(--tx-border-default);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--tx-surface-3) 0 2px,
+    var(--tx-border-default) 2px 3px
+  );
+}
+.state-history-events {
+  min-height: 0;
+  border-top: 1px solid var(--tx-border-subtle);
+  padding-top: 5px;
+  color: var(--tx-text-muted);
+  font-size: 10px;
+}
+.state-history-events ol {
+  display: grid;
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  max-height: 67px;
+}
+.state-history-events li {
+  display: flex;
+  align-items: center;
+  min-height: 21px;
+  gap: 10px;
+  border-top: 1px solid var(--tx-border-subtle);
+}
+.state-history-events li time {
+  width: 63px;
+  flex: none;
+  color: var(--tx-text-subtle);
+}
+@media (max-width: 580px) {
+  .state-history-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* FullCalendar descendants render outside Angular's scoped stylesheet selectors. */
+.schedule-calendar .machine-schedule {
+  font-family: inherit;
+  font-size: 13px;
+}
+.schedule-calendar .schedule-shift {
+  --fc-classic-event: color-mix(in srgb, var(--tx-surface-info) 70%, transparent);
+  --fc-classic-event-contrast: var(--tx-text-primary);
+  border-left: 3px solid var(--tx-color-link);
+}
+.schedule-calendar .schedule-exception {
+  --fc-classic-event: var(--tx-surface-warning);
+  --fc-classic-event-contrast: var(--tx-text-primary);
+}
+.schedule-calendar .schedule-closed {
+  --fc-classic-event: var(--tx-surface-3);
+  --fc-classic-event-contrast: var(--tx-text-muted);
+}
+.schedule-calendar .schedule-break {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--tx-border-default) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+/* Edge-to-edge camera inspection; Material retains focus trapping and Escape close. */
+.camera-fullscreen-dialog .mat-mdc-dialog-surface {
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* vis-timeline is scoped to the optional recorded-state widget. */
+factory-vis-state-timeline {
+  .vis-timeline,
+  .vis-panel {
+    border-color: var(--tx-border-default);
+  }
+  .vis-timeline {
+    border-radius: 6px;
+    background: var(--tx-surface-1);
+    font-family: Inter, sans-serif;
+  }
+  .vis-time-axis .vis-text {
+    color: var(--tx-text-muted);
+    font-size: 11px;
+  }
+  .vis-time-axis .vis-grid.vis-minor {
+    border-color: var(--tx-border-subtle);
+  }
+  .vis-time-axis .vis-grid.vis-major {
+    border-color: var(--tx-border-default);
+  }
+  .vis-item {
+    border: 0;
+    border-radius: 3px;
+    color: var(--tx-chart-label);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .vis-item .vis-item-content {
+    padding: 8px;
+  }
+  .vis-item.vis-selected {
+    outline: 2px solid var(--tx-text-default);
+    outline-offset: -2px;
+  }
+  @each $state in running, idle, stopped, setup, fault {
+    .factory-state-#{$state} {
+      background: var(--tx-floor-#{$state}-header);
+      color: var(--tx-floor-label);
+    }
+  }
+  .factory-state-unknown {
+    background: var(--tx-surface-3);
+    color: var(--tx-text-muted);
+  }
+}
+
+.machine-menu-divider {
+  border-top: 1px solid var(--tx-border-default);
+  margin: 4px 0;
+}
+
+.automatic-dashboard .dashboard-live-widget {
+  overflow: hidden;
+}

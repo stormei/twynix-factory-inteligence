@@ -1,0 +1,735 @@
+<div
+  class="asset-workspace"
+  [class.asset-display]="operatorMode()"
+  [class.viewer-workspace]="viewerMode() && !context()"
+  [cdkTrapFocus]="operatorMode()"
+  [attr.role]="operatorMode() ? 'dialog' : null"
+  [attr.aria-modal]="operatorMode() ? 'true' : null"
+  [attr.aria-label]="operatorMode() ? 'Asset monitoring display' : null"
+>
+  <ng-template #automaticState>
+    @if (
+      isAutomaticDashboard() &&
+      workspaceView() === 'dashboard' &&
+      machine()?.model?.capabilities?.stateMonitoring?.enabled
+    ) {
+      <div class="asset-current-state">
+        <factory-state-badge
+          [value]="machineState()?.point?.value?.toString() || 'No state data'"
+        />
+        @if (machineState()?.point; as point) {
+          <time
+            [attr.datetime]="point.timestamp | date: 'yyyy-MM-ddTHH:mm:ssZZZZZ'"
+            [title]="point.timestamp | date: 'medium'"
+            >Last reading {{ point.timestamp | date: 'MMM d, HH:mm:ss' }}</time
+          >
+        }
+      </div>
+    }
+  </ng-template>
+  @if (!context() && !operatorMode()) {
+    @if (reviewReturn(); as back) {
+      <a mat-button routerLink="/reports" [queryParams]="back">Back to report</a>
+    } @else if (reportBack(); as back) {
+      <a mat-button [routerLink]="back">Back to report</a>
+    } @else if (alarmReturn(); as back) {
+      <a mat-button [routerLink]="back.route" [queryParams]="back.query">Back to alarms</a>
+    } @else if (measurementReturn(); as measurement) {
+      <a
+        mat-button
+        [routerLink]="['/machines', assetId(), 'edit']"
+        [queryParams]="{
+          tab: 'measurements',
+          measurement: measurement,
+          returnTo: measurementOrigin(),
+        }"
+        >Back to measurement</a
+      >
+    }
+  }
+  @if (context()) {
+    @if (!embeddedRead()) {
+      <header class="page-heading embedded-heading">
+        <h2>{{ selectedDashboard()?.name || 'Dashboard' }}</h2>
+        <ng-container [ngTemplateOutlet]="automaticState" />
+        @if (!isAutomaticDashboard()) {
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="editRequested.emit()"
+            [disabled]="loading() || !selectedDashboard() || isAutomaticDashboard()"
+          >
+            <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit dashboard
+          </button>
+        }
+      </header>
+    }
+  } @else {
+    <header class="page-heading">
+      <div class="asset-heading">
+        @if (catalogueMode()) {
+          <a
+            mat-icon-button
+            routerLink="/dashboards"
+            aria-label="Back to dashboards"
+            title="Back to dashboards"
+            ><i class="fa-solid fa-arrow-left" aria-hidden="true"></i
+          ></a>
+          <h1>{{ dashboardName() }}</h1>
+          <a mat-button [routerLink]="['/machines', assetId()]">{{
+            machine()?.label || machine()?.name
+          }}</a>
+        } @else {
+          @if (viewerMode() && canSwitchAsset() && machine() && !loading() && !operatorMode()) {
+            <h1>
+              <button
+                class="viewer-asset-selector"
+                type="button"
+                [matMenuTriggerFor]="assignedAssetMenu"
+                (menuClosed)="restoreAssetMenuFocus()"
+                [attr.aria-label]="'Switch asset: ' + (machine()?.label || machine()?.name)"
+              >
+                {{ machine()?.label || machine()?.name }}
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+              </button>
+            </h1>
+            <mat-menu #assignedAssetMenu="matMenu">
+              @for (asset of quickAssetChoices(); track asset.id) {
+                <button
+                  mat-menu-item
+                  (click)="openAssignedAsset(asset.id)"
+                  [attr.aria-current]="asset.id === assetId() ? 'page' : null"
+                >
+                  <i
+                    class="assigned-asset-menu-icon fa-solid"
+                    [class.fa-check]="asset.id === assetId()"
+                    [class.fa-industry]="asset.id !== assetId()"
+                    aria-hidden="true"
+                  ></i
+                  >{{ asset.name }}
+                </button>
+              }
+              @if (
+                assignedAssetChoices().length > 12 ||
+                equipmentNavigation.loading() ||
+                equipmentNavigation.error()
+              ) {
+                <button mat-menu-item (click)="switchAsset()">
+                  <i class="menu-icon fa-solid fa-magnifying-glass" aria-hidden="true"></i> Find
+                  assigned equipment
+                </button>
+              }
+            </mat-menu>
+          } @else {
+            <h1 [title]="machine()?.label || machine()?.name || 'Asset'">
+              @if (machine() && !loading() && !operatorMode() && !viewerMode()) {
+                <button
+                  type="button"
+                  class="viewer-asset-selector"
+                  (click)="switchAsset()"
+                  [attr.aria-label]="'Switch asset: ' + (machine()?.label || machine()?.name)"
+                >
+                  {{ machine()?.label || machine()?.name }}
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+              } @else {
+                {{ machine()?.label || machine()?.name || 'Asset' }}
+              }
+            </h1>
+          }
+          @if (machine()?.model?.identity?.equipmentType; as equipmentType) {
+            <span class="asset-kind">{{ equipmentType }}</span>
+          }
+          <ng-container [ngTemplateOutlet]="automaticState" />
+        }
+      </div>
+      <div class="asset-heading-actions">
+        @if (operatorMode()) {
+          <span class="display-dashboard-name">{{ selectedDashboard()?.name }}</span>
+          @if (viewerWorkspace.profile()?.display?.rotate && machineDashboards().length > 1) {
+            <button
+              mat-button
+              type="button"
+              (click)="toggleRotation()"
+              [attr.aria-pressed]="rotationPaused()"
+            >
+              {{ rotationPaused() ? 'Resume rotation' : 'Pause rotation' }}
+            </button>
+          }
+        }
+
+        @if (
+          (workspaceView() === 'dashboard' || timelineVisible()) && realtimeState() !== 'connected'
+        ) {
+          <factory-connection-status [state]="realtimeState()" [message]="realtimeMessage()" />
+        }
+        @if (operatorMode()) {
+          <button mat-stroked-button class="exit-asset-display" (click)="exitDisplay()">
+            <i class="fa-solid fa-compress" aria-hidden="true"></i> Exit display
+          </button>
+        } @else if (machine() && !loading()) {
+          @if (catalogueMode() && dashboardEdit(); as edit) {
+            <a mat-stroked-button [routerLink]="edit.href" [queryParams]="edit.query"
+              ><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit dashboard</a
+            >
+          }
+          @if (editable() && !catalogueMode()) {
+            <a
+              mat-stroked-button
+              class="configure-asset-link"
+              aria-label="Configure asset"
+              title="Configure asset"
+              [routerLink]="['/machines', assetId(), 'edit']"
+              [queryParams]="workflow.editorQuery()"
+            >
+              <i class="fa-solid fa-gear" aria-hidden="true"></i
+              ><span class="configure-asset-label">Configure asset</span>
+            </a>
+          }
+          <button
+            mat-icon-button
+            class="enter-asset-display"
+            [matMenuTriggerFor]="assetActions"
+            type="button"
+            aria-label="Asset actions"
+            title="Asset actions"
+          >
+            <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+          </button>
+          <mat-menu #assetActions="matMenu">
+            @if (editable()) {
+              <a
+                mat-menu-item
+                routerLink="/engineering/diagnostics"
+                [queryParams]="{ asset: assetId() }"
+                >Diagnostics</a
+              >
+            }
+
+            @if (workspaceView() === 'dashboard') {
+              <button mat-menu-item (click)="enterDisplay()">Fullscreen display</button>
+            }
+            @if (!viewerMode()) {
+              <button mat-menu-item (click)="shortcuts.togglePin(assetId())">
+                {{ shortcuts.isPinned(assetId()) ? 'Unpin asset' : 'Pin asset' }}
+              </button>
+            }
+            @if (canMoveAsset() && editable()) {
+              <button mat-menu-item type="button" (click)="locationMoves.move(assetId())">
+                Move to location
+              </button>
+            }
+            @if (viewerMode()) {
+              <button mat-menu-item (click)="openMeasurementAccess()">Measurement access</button>
+            }
+            @if (machineMonitoring()) {
+              <a mat-menu-item routerLink="/reports" [queryParams]="{ machine: assetId() }"
+                >Reports</a
+              >
+            }
+          </mat-menu>
+        }
+      </div>
+    </header>
+    @if (!catalogueMode()) {
+      @if (!operatorMode()) {
+        <factory-asset-view-navigation
+          [view]="workspaceView()"
+          [monitoring]="machineMonitoring()"
+          (selected)="$event === 'dashboard' ? openAssetDashboard() : setWorkspace($event)"
+        >
+          <ng-container dashboard-menu>
+            @if (!loading() && machine() && workspaceView() === 'dashboard') {
+              <factory-asset-dashboard-menu
+                [asset]="machine()"
+                [dashboards]="machineDashboards()"
+                [name]="noDashboardSelected() ? 'Choose dashboard' : dashboardName()"
+                [selectedReference]="dashboardReference()"
+                (selectedRequested)="selectReference($event)"
+              />
+            }
+          </ng-container>
+          <ng-container dashboard-edit>
+            @if (
+              !loading() && machine() && workspaceView() === 'dashboard' && dashboardEdit();
+              as edit
+            ) {
+              <a
+                mat-icon-button
+                [routerLink]="edit.href"
+                [queryParams]="edit.query"
+                aria-label="Edit dashboard"
+                title="Edit dashboard"
+                ><i class="dashboard-edit-icon fa-solid fa-pen" aria-hidden="true"></i
+              ></a>
+            }
+          </ng-container>
+        </factory-asset-view-navigation>
+        @if (workspaceView() === 'dashboard' && dashboardFallback() && !loading()) {
+          <p class="dashboard-fallback" role="status">
+            Requested dashboard unavailable. Showing {{ selectedDashboard()?.name }}.
+          </p>
+        }
+      }
+    }
+  }
+  @if (loading()) {
+    <section class="state-panel" aria-live="polite">Loading asset…</section>
+  } @else if (error()) {
+    <section class="state-panel state-panel--error" role="alert">
+      <span>{{ error() }}</span
+      ><button mat-button type="button" (click)="retry()">Retry</button>
+      @if (viewerMode()) {
+        <a mat-button routerLink="/my-assets">My equipment</a>
+      }
+    </section>
+  } @else if (machine(); as loadedMachine) {
+    @if (workspaceView() === 'dashboard' && linkedReference(); as reference) {
+      <factory-linked-dashboard-reader [reference]="reference" />
+    } @else if (workspaceView() === 'dashboard' && noDashboardSelected()) {
+      <section class="state-panel dashboard-empty">
+        <h2>No dashboard selected</h2>
+        @if (editable()) {
+          <a
+            mat-stroked-button
+            [routerLink]="['/machines', assetId(), 'edit']"
+            [queryParams]="{ tab: 'dashboard', returnTo: workflow.editorQuery().returnTo }"
+            >Set opening dashboard</a
+          >
+        }
+        <a mat-button routerLink="/dashboards">Browse dashboards</a>
+      </section>
+    } @else if (workspaceView() === 'trends' && !context()) {
+      <factory-machine-timeline
+        [diagnostic]="true"
+        [initialSignals]="investigationSignals()"
+        [machine]="loadedMachine"
+        [initialStart]="investigationStart()"
+        [initialEnd]="investigationEnd()"
+      />
+    } @else if (workspaceView() === 'downtime' && !context()) {
+      <factory-operator-downtime [assetId]="assetId()" />
+    } @else if (workspaceView() === 'shift' && !context()) {
+      <factory-viewer-shift-summary [assetId]="assetId()" />
+    } @else if (workspaceView() === 'alarms' && !context()) {
+      <factory-machine-alarms
+        [machineId]="assetId()"
+        [machineName]="machine()?.label || machine()?.name || ''"
+      />
+    } @else if (workspaceView() === 'notes' && !context()) {
+      <factory-machine-notes [machineId]="assetId()" />
+    } @else if (timelineVisible() && !context()) {
+      <div class="timeline-current-state">
+        <factory-state-badge
+          [value]="machineState()?.point?.value?.toString() || 'No state data'"
+        />
+        @if (machineState()?.point; as point) {
+          <time>Updated {{ point.timestamp | date: 'medium' }}</time>
+        }
+      </div>
+      <factory-machine-timeline
+        [machine]="loadedMachine"
+        [initialStart]="investigationStart()"
+        [initialEnd]="investigationEnd()"
+      />
+    } @else {
+      @if (hasCustomDashboard()) {
+        @if (context()) {
+          <div class="embedded-connection">
+            <factory-connection-status [state]="realtimeState()" [message]="realtimeMessage()" />
+          </div>
+        }
+        @if (dashboardWidgets().length) {
+          <gridster
+            class="dashboard-grid"
+            [options]="gridOptions"
+            [class.automatic-dashboard]="isAutomaticDashboard()"
+            aria-label="Asset dashboard"
+          >
+            @for (widget of dashboardWidgets(); track widget.id) {
+              <gridster-item [item]="widget.layout!">
+                <article
+                  class="dashboard-live-widget twx-card"
+                  [class.dashboard-live-widget--state]="widget.type === 'state'"
+                  [class.dashboard-live-widget--state-strip]="
+                    isAutomaticDashboard() && widget.type === 'state' && widget.layout?.cols === 24
+                  "
+                  [attr.data-state]="widget.type === 'state' ? dashboardValue(widget) : null"
+                  [class.dashboard-live-widget--accent]="widget.appearance === 'accent'"
+                  [class.dashboard-live-widget--history]="widget.type === 'stateChanges'"
+                  [class.dashboard-live-widget--availability]="
+                    widget.type === 'availability' || widget.type === 'availabilityTimeline'
+                  "
+                >
+                  @if (widget.type !== 'stateChanges' && widget.type !== 'camera') {
+                    <div class="dashboard-live-head">
+                      <h2>{{ widget.title }}</h2>
+                    </div>
+                  }
+                  @if (widget.type === 'camera') {
+                    <factory-camera-viewer
+                      [cameraId]="dashboardCamera(widget)?.cameraAssetId ?? ''"
+                      [title]="widget.title"
+                      [refreshIntervalMs]="dashboardCamera(widget)?.refreshIntervalMs ?? 5000"
+                      [fit]="dashboardCamera(widget)?.fit ?? 'contain'"
+                    />
+                  } @else if (
+                    widget.type === 'availability' || widget.type === 'availabilityTimeline'
+                  ) {
+                    <factory-availability-widget
+                      [readOnly]="operatorMode()"
+                      [compact]="isAutomaticDashboard()"
+                      [machineId]="assetId()"
+                      [currentState]="currentStateObservation()"
+                      [timelineMode]="widget.type === 'availabilityTimeline'"
+                      (expandedChange)="expandAvailability(widget.id, $event)"
+                      [target]="widget.availabilityTarget"
+                      [samples]="historySamples()"
+                      [historyStart]="historyStart()"
+                      [historyEnd]="historyEnd()"
+                      [historyLoading]="historyLoading()"
+                      [historyError]="historyError()"
+                      [historyLimited]="historyLimited()"
+                      [historyMinutes]="historyMinutes()"
+                      (requestHistory)="refreshHistory()"
+                      (rangeChange)="selectHistoryRange($event)"
+                      [reading]="availability()"
+                      [loading]="activityLoading()"
+                      [error]="availabilityError()"
+                    />
+                  } @else if (widget.type === 'stateChanges') {
+                    <div class="state-history-toolbar fi-toolbar">
+                      <h2 class="history-heading">{{ widget.title }}</h2>
+                      <div class="state-history-controls">
+                        <select
+                          aria-label="State history range"
+                          [value]="historyMinutes()"
+                          (change)="selectHistoryRange($event)"
+                        >
+                          <option value="5">5 minutes</option>
+                          <option value="15">15 minutes</option>
+                          <option value="60">1 hour</option>
+                          <option value="480">8 hours</option>
+                          <option value="1440">24 hours</option>
+                        </select>
+                        <span
+                          class="state-history-zoom-controls"
+                          role="group"
+                          aria-label="Timeline zoom"
+                        >
+                          <button
+                            type="button"
+                            aria-label="Zoom in on state timeline"
+                            title="Zoom in"
+                            (click)="stateChart.zoomIn()"
+                          >
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Zoom out on state timeline"
+                            title="Zoom out"
+                            [disabled]="!stateChart.zoomed()"
+                            (click)="stateChart.zoomOut()"
+                          >
+                            <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Reset state timeline zoom"
+                            title="Reset zoom"
+                            [disabled]="!stateChart.zoomed()"
+                            (click)="stateChart.resetZoom()"
+                          >
+                            <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                          </button>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Refresh state history"
+                          title="Refresh"
+                          (click)="refreshHistory()"
+                        >
+                          <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </div>
+                    @if (historyLoading()) {
+                      <span class="state-history-note">Loading history…</span>
+                    }
+                    @if (historyError()) {
+                      <span class="state-history-note state-history-note--error" role="status">{{
+                        historyError()
+                      }}</span>
+                    }
+                    @if (historyLimited()) {
+                      <span class="state-history-note" role="status"
+                        >Showing the newest 5,000 samples. Choose a shorter range for complete
+                        history.</span
+                      >
+                    }
+                    <factory-state-history-chart
+                      #stateChart
+                      [samples]="historySamples()"
+                      [start]="historyStart()"
+                      [end]="historyEnd()"
+                    />
+                    <div class="state-history-legend" aria-label="Asset state colours">
+                      <span class="state-history-key state-history-key--running">Running</span>
+                      <span class="state-history-key state-history-key--idle">Idle</span>
+                      <span class="state-history-key state-history-key--stopped">Stopped</span>
+                      <span class="state-history-key state-history-key--setup">Setup</span>
+                      <span class="state-history-key state-history-key--fault">Fault</span>
+                      <span class="state-history-key state-history-key--missing">No data</span>
+                    </div>
+                    <details class="state-history-events">
+                      <summary>Recent transitions</summary>
+                      <ol aria-label="Recent asset state transitions">
+                        @for (change of recentHistory(); track change.timestamp) {
+                          <li>
+                            <time [title]="(change.timestamp | date: 'medium') || ''">{{
+                              change.timestamp | date: 'HH:mm:ss'
+                            }}</time>
+                            <span
+                              >{{ change.from }} <span aria-hidden="true">→</span>
+                              {{ change.to }}</span
+                            >
+                          </li>
+                        } @empty {
+                          <li class="state-change-empty">No recorded transitions</li>
+                        }
+                      </ol>
+                    </details>
+                  } @else if (measurementError(widget); as sourceError) {
+                    <div class="dashboard-live-reading" role="status">
+                      <strong class="dashboard-live-empty">{{ sourceError }}</strong>
+                    </div>
+                  } @else if (
+                    [
+                      'gauge',
+                      'ringGauge',
+                      'linearGauge',
+                      'trend',
+                      'areaTrend',
+                      'barChart',
+                    ].includes(widget.type)
+                  ) {
+                    <factory-numeric-widget
+                      [widget]="widget"
+                      [definition]="dashboardSignal(widget)"
+                      [machineId]="assetId()"
+                      [point]="dashboardPoint(widget)"
+                    />
+                    @if (dashboardPoint(widget); as point) {
+                      <span class="dashboard-live-time"
+                        >Updated {{ point.timestamp | date: 'MMM d, HH:mm:ss' }}</span
+                      >
+                    }
+                  } @else if (dashboardPoint(widget); as point) {
+                    <div class="dashboard-live-reading">
+                      @if (widget.type === 'state') {
+                        <factory-state-badge [value]="dashboardValue(widget)" [large]="true" />
+                      } @else {
+                        <strong class="dashboard-live-value"
+                          >{{ dashboardValue(widget) }}
+                          <small>{{
+                            dashboardSignal(widget)?.quantity?.unit | qudtUnitSymbol
+                          }}</small></strong
+                        >
+                        @if (
+                          widget.type === 'value' &&
+                          (dashboardSignal(widget)?.dataType === 'number' ||
+                            dashboardSignal(widget)?.dataType === 'integer')
+                        ) {
+                          <factory-numeric-widget
+                            [compact]="true"
+                            [widget]="{
+                              id: widget.id,
+                              type: 'trend',
+                              signalId: widget.signalId,
+                              title: widget.title,
+                              size: 'standard',
+                              appearance: 'standard',
+                            }"
+                            [definition]="dashboardSignal(widget)"
+                            [machineId]="assetId()"
+                            [point]="point"
+                          />
+                        }
+                        @if (widget.type === 'gauge') {
+                          <div
+                            class="gauge-track"
+                            role="meter"
+                            [attr.aria-label]="widget.title"
+                            [attr.aria-valuemin]="widget.min ?? 0"
+                            [attr.aria-valuemax]="widget.max ?? 100"
+                            [attr.aria-valuenow]="point.value"
+                          >
+                            <span [style.width.%]="gaugePercent(widget)"></span>
+                          </div>
+                          <div class="gauge-limits">
+                            <span>{{ widget.min ?? 0 }}</span
+                            ><span
+                              >{{ widget.max ?? 100 }}
+                              {{ dashboardSignal(widget)?.quantity?.unit | qudtUnitSymbol }}</span
+                            >
+                          </div>
+                        }
+                      }
+                    </div>
+                    <span class="dashboard-live-time" [title]="dashboardSignal(widget)?.key || ''"
+                      >Updated
+                      <time
+                        [attr.datetime]="point.timestamp | date: 'yyyy-MM-ddTHH:mm:ssXXX'"
+                        [title]="(point.timestamp | date: 'medium') || ''"
+                        >{{ point.timestamp | date: 'MMM d, HH:mm:ss' }}</time
+                      ></span
+                    >
+                  } @else {
+                    <div class="dashboard-live-reading">
+                      <strong class="dashboard-live-empty">{{ measurementStatus(widget) }}</strong>
+                    </div>
+                  }
+                </article>
+              </gridster-item>
+            }
+          </gridster>
+        } @else {
+          <section class="dashboard-no-widgets">
+            <span>{{
+              isAutomaticDashboard()
+                ? 'No measurements configured'
+                : 'This dashboard has no widgets.'
+            }}</span>
+            @if (editable() && !operatorMode() && isAutomaticDashboard()) {
+              <a
+                mat-button
+                [routerLink]="['/machines', loadedMachine.id, 'edit']"
+                [queryParams]="{ tab: 'measurements' }"
+                >Configure measurements</a
+              >
+            } @else if (editable() && !operatorMode() && context()) {
+              <button mat-button type="button" (click)="editRequested.emit()">Add widgets</button>
+            } @else if (editable() && !operatorMode()) {
+              <a
+                mat-button
+                [routerLink]="[
+                  '/dashboards/assets',
+                  loadedMachine.id,
+                  selectedDashboardId(),
+                  'edit',
+                ]"
+                >Add widgets</a
+              >
+            }
+          </section>
+        }
+      } @else {
+        <section class="machine-status-grid" aria-label="Current asset status">
+          <article class="state-panel-card twx-card">
+            <div class="status-card-head">
+              <span>Asset state</span
+              ><factory-connection-status [state]="realtimeState()" [message]="realtimeMessage()" />
+            </div>
+            @if (activityLoading()) {
+              <strong class="state-value state-value--muted">Loading…</strong>
+            } @else if (machineState(); as reading) {
+              @if (reading.signal) {
+                @if (reading.point; as point) {
+                  <factory-state-badge [value]="displayValue(point.value)" [large]="true" /><span
+                    class="status-source"
+                    >{{ reading.signal.key }} · Updated {{ point.timestamp | date: 'medium' }}</span
+                  >
+                } @else {
+                  <strong class="state-value state-value--muted">No current value</strong
+                  ><span class="status-source">{{ reading.signal.key }}</span>
+                }
+              } @else {
+                <strong class="state-value state-value--muted">Not configured</strong>
+              }
+            }
+          </article>
+          <article class="activity-panel twx-card" aria-label="Asset uptime signal">
+            @if (activityLoading()) {
+              <div class="activity-label">Uptime signal</div>
+              <h2 class="empty-value">Loading…</h2>
+            } @else if (activity(); as reading) {
+              <div class="activity-card-head">
+                <div class="activity-label">{{ reading.label }}</div>
+                <factory-connection-status
+                  [state]="realtimeState()"
+                  [message]="realtimeMessage()"
+                />
+              </div>
+              @if (!reading.signal) {
+                <h2 class="empty-value">Not configured</h2>
+              } @else if (reading.point; as point) {
+                <h2 class="activity-value">{{ displayValue(point.value) }}</h2>
+                <span class="updated-at">Updated {{ point.timestamp | date: 'medium' }}</span>
+              } @else {
+                <h2 class="empty-value">No current value</h2>
+              }
+            }
+          </article>
+        </section>
+        <article class="twx-card availability-panel">
+          <h2>Availability</h2>
+          <factory-availability-widget
+            [readOnly]="operatorMode()"
+            [machineId]="assetId()"
+            [currentState]="currentStateObservation()"
+            [samples]="historySamples()"
+            [historyStart]="historyStart()"
+            [historyEnd]="historyEnd()"
+            [historyLoading]="historyLoading()"
+            [historyError]="historyError()"
+            [historyLimited]="historyLimited()"
+            [historyMinutes]="historyMinutes()"
+            (requestHistory)="refreshHistory()"
+            (rangeChange)="selectHistoryRange($event)"
+            [reading]="availability()"
+            [loading]="activityLoading()"
+            [error]="availabilityError()"
+          />
+        </article>
+        <section class="measurements-panel" aria-label="Measurements">
+          <div class="measurements-heading">
+            <h2>Measurements</h2>
+            @if (editable() && !operatorMode()) {
+              <a
+                mat-button
+                [routerLink]="['/machines', loadedMachine.id, 'edit']"
+                [queryParams]="{ tab: 'measurements' }"
+                >Configure</a
+              >
+            }
+          </div>
+          <div class="measurement-grid">
+            @for (reading of measurements(); track reading.signal.id) {
+              <article class="measurement-card twx-card">
+                <div class="measurement-label">
+                  {{ reading.signal.name || reading.signal.id }}
+                </div>
+                @if (reading.point; as point) {
+                  <strong class="measurement-value"
+                    >{{ displayValue(point.value) }}
+                    <small>{{ reading.signal.quantity?.unit | qudtUnitSymbol }}</small></strong
+                  ><span class="measurement-time"
+                    >Updated {{ point.timestamp | date: 'medium' }}</span
+                  >
+                } @else {
+                  <strong class="measurement-empty">{{
+                    reading.error || 'No current value'
+                  }}</strong
+                  ><span class="measurement-time">{{ reading.signal.key }}</span>
+                }
+              </article>
+            } @empty {
+              <p class="empty-measurements">No measurements configured.</p>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

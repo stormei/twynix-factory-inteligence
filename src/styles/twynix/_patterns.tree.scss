@@ -1,0 +1,118 @@
+/* Shared visual contract for editable and browsable trees. Data and expansion
+   behaviour remain feature-owned. */
+.twx-tree-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--tx-tree-row-gap);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tx-tree-row-height);
+  padding: var(--tx-tree-row-padding-y) var(--tx-tree-row-padding-x);
+  padding-inline-start: calc(var(--tx-tree-indent-base) + var(--twx-tree-depth, 0) * var(--tx-tree-indent-step));
+  border: 1px solid transparent;
+  border-radius: var(--tx-tree-row-radius);
+  background: transparent;
+  color: var(--tx-text-default);
+  font: inherit;
+  font-size: var(--tx-font-size-sm);
+  line-height: 1.25;
+  text-align: start;
+  transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease;
+}
+
+.twx-tree-row--comfortable {
+  min-height: var(--tx-tree-row-height-comfortable);
+}
+
+.twx-tree-row:hover,
+.twx-tree-row.is-hovered {
+  background: var(--tx-tree-row-hover);
+}
+
+.twx-tree-row.is-interactive {
+  cursor: pointer;
+  user-select: none;
+}
+
+.twx-tree-row.is-interactive:focus-visible,
+.twx-tree-row:has(:focus-visible) {
+  outline: 2px solid var(--tx-border-focus);
+  outline-offset: -2px;
+}
+
+.twx-tree-row.is-selected {
+  background: var(--tx-tree-row-selected);
+  box-shadow: inset 2px 0 0 var(--tx-color-primary);
+}
+
+.twx-tree-row.is-included:not(.is-selected) {
+  background: var(--tx-tree-row-included);
+}
+
+.twx-tree-row.is-active-path:not(.is-selected) {
+  color: var(--tx-color-primary-strong);
+}
+
+.twx-tree-row.is-disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.twx-tree-row__expander {
+  display: inline-grid;
+  flex: 0 0 var(--tx-tree-expander-size);
+  width: var(--tx-tree-expander-size);
+  height: var(--tx-tree-expander-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--tx-radius-xs);
+  background: transparent;
+  color: var(--tx-text-muted);
+  font-size: 9px;
+  place-items: center;
+}
+
+.twx-tree-row__expander:not(:disabled) { cursor: pointer; }
+.twx-tree-row__expander:not(:disabled):hover { background: var(--tx-surface-info); }
+.twx-tree-row__expander:focus-visible { outline: 2px solid var(--tx-border-focus); }
+
+.twx-tree-row__icon {
+  display: inline-grid;
+  flex: 0 0 18px;
+  width: 18px;
+  color: var(--tx-color-primary-strong);
+  place-items: center;
+  text-align: center;
+}
+
+.twx-tree-row__content {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.twx-tree-row__title,
+.twx-tree-row__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.twx-tree-row__title {
+  color: var(--tx-text-strong);
+  font-weight: var(--tx-font-weight-medium);
+}
+
+.twx-tree-row__detail {
+  color: var(--tx-text-muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.twx-tree-row__meta,
+.twx-tree-row__actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}

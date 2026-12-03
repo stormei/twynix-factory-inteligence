@@ -1,0 +1,108 @@
+:host {
+  display: contents;
+}
+.library-table {
+  border: 1px solid var(--tx-border-subtle);
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  color: var(--tx-text-muted);
+  background: var(--tx-surface-2);
+  padding: 12px 16px;
+}
+thead th:first-child {
+  width: 48px;
+  padding: 0;
+}
+tbody td,
+tbody th {
+  padding: 14px 16px;
+  border-top: 1px solid var(--tx-border-subtle);
+  vertical-align: middle;
+}
+tbody td:first-child {
+  padding: 0 6px;
+  text-align: center;
+}
+tbody th {
+  font-weight: 500;
+  min-width: 230px;
+}
+tbody td:last-child {
+  min-width: 104px;
+}
+tbody tr:hover {
+  background: var(--tx-surface-2);
+}
+a {
+  color: var(--tx-color-link);
+}
+tbody th a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--tx-text-strong);
+  text-decoration: none;
+}
+tbody th a:hover {
+  text-decoration: underline;
+}
+tbody th a > i {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+}
+small {
+  display: block;
+  color: var(--tx-text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+tbody td:first-child button {
+  color: var(--tx-text-subtle);
+}
+tbody td:first-child button[aria-pressed='true'] {
+  color: var(--tx-color-link);
+}
+.mobile-owner {
+  display: none;
+}
+.library-table button i {
+  font-size: 16px;
+}
+@media (max-width: 600px) {
+  .library-table table {
+    table-layout: fixed;
+  }
+  .library-table thead th:nth-child(3),
+  .library-table tbody td:nth-child(3) {
+    display: none;
+  }
+  .library-table tbody th {
+    min-width: 0;
+    padding: 12px 10px;
+    overflow-wrap: anywhere;
+  }
+  .mobile-owner {
+    display: block;
+  }
+  .library-table tbody th > small:not(.mobile-owner) {
+    display: none;
+  }
+}
+tbody td.dashboard-actions {
+  min-width: 104px;
+  width: 104px;
+  white-space: nowrap;
+  padding-left: 4px;
+  padding-right: 8px;
+}

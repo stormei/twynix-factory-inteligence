@@ -1,0 +1,53 @@
+@if (notes().length) {
+  <div class="note-toolbar">
+    <label class="twx-field"
+      >Show<select class="twx-select" [(ngModel)]="scope">
+        <option value="all">All notes & handovers</option>
+        <option value="open">Open handovers</option>
+        <option value="resolved">Resolved handovers</option>
+        <option value="notes">Notes</option>
+      </select></label
+    >
+    @if (notes().length > 5 || query()) {
+      <label class="twx-field note-search"
+        >Search<input
+          class="twx-input"
+          type="search"
+          [(ngModel)]="query"
+          placeholder="Message or author"
+      /></label>
+    }
+    <span class="scope">{{ visibleNotes().length }} / {{ notes().length }}</span>
+  </div>
+}
+@for (note of visibleNotes(); track note.id) {
+  <article class="note">
+    <header>
+      <strong>{{
+        note.kind === 'HANDOVER'
+          ? note.resolvedAt
+            ? 'Resolved handover'
+            : 'Open handover'
+          : 'Note'
+      }}</strong
+      ><span>{{ note.actorLabel }} · {{ note.at | date: 'medium' }}</span>
+    </header>
+    <p class="note-text">{{ note.text }}</p>
+    @if (note.resolvedAt) {
+      <small>Resolved {{ note.resolvedAt | date: 'medium' }} · {{ note.resolvedBy }}</small>
+    } @else if (note.kind === 'HANDOVER' && canWrite()) {
+      <button mat-button type="button" (click)="resolveRequested.emit(note.id)" [disabled]="busy()">
+        Mark resolved
+      </button>
+    }
+  </article>
+} @empty {
+  @if (!loading() && !error()) {
+    <div class="empty">
+      {{ notes().length ? 'No matching notes or handovers' : 'No asset notes yet' }}
+      @if (notes().length && (scope() !== 'all' || query())) {
+        <button mat-button (click)="clearFilters()">Clear filters</button>
+      }
+    </div>
+  }
+}

@@ -1,0 +1,42 @@
+<section>
+  <h2>Assets and dashboards</h2>
+  @for (a of assets(); track a.id) {
+    <div class="assignment-row">
+      <label
+        ><input
+          type="checkbox"
+          [checked]="assigned(a.id)"
+          (change)="assetToggled.emit(a.id)"
+          [disabled]="busy()"
+        />
+        {{ a.label || a.name }}</label
+      >
+      @if (assigned(a.id)) {
+        <div class="dashboards">
+          @for (d of catalogs()[a.id] || []; track d.id) {
+            <label
+              ><input
+                type="checkbox"
+                [checked]="dashboardAssigned(a.id, d.id)"
+                (change)="dashboardToggled.emit({ assetId: a.id, dashboardId: d.id })"
+              />
+              {{ d.name }}</label
+            >
+          }
+          <label
+            ><input
+              type="checkbox"
+              [checked]="reasonPermission(a.id)"
+              (change)="reasonToggled.emit(a.id)"
+              [disabled]="busy()"
+            />
+            Assign downtime reasons</label
+          >
+        </div>
+      }
+    </div>
+  }
+  @if (!assets().length && !busy()) {
+    <p>No assets available.</p>
+  }
+</section>

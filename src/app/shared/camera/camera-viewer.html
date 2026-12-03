@@ -1,0 +1,63 @@
+<div class="camera-tools">
+  <i class="fa-solid fa-video camera-symbol" aria-hidden="true"></i>
+  <span class="camera-status" [class.camera-status--warning]="error() || stale()">{{
+    preview() ? 'Preview' : status()
+  }}</span>
+  <span class="spacer"></span>
+  <button
+    type="button"
+    aria-label="Refresh camera snapshot"
+    title="Refresh snapshot"
+    (click)="refresh()"
+    [disabled]="preview() || loading() || !cameraId()"
+  >
+    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+  </button>
+  <button
+    type="button"
+    aria-label="Toggle camera image fit"
+    [title]="imageFit() === 'contain' ? 'Fill frame' : 'Show full image'"
+    [attr.aria-pressed]="imageFit() === 'cover'"
+    (click)="crop.set(!crop())"
+  >
+    <i class="fa-solid fa-crop-simple" aria-hidden="true"></i>
+  </button>
+  <button
+    type="button"
+    aria-label="Open fullscreen camera view"
+    title="Fullscreen"
+    (click)="expand()"
+    [disabled]="preview() || !cameraId()"
+  >
+    <i class="fa-solid fa-expand" aria-hidden="true"></i>
+  </button>
+</div>
+<div class="camera-frame">
+  @if (url() && !preview()) {
+    <img [src]="url()" [alt]="title()" (error)="imageFailed()" [style.object-fit]="imageFit()" />
+  } @else {
+    <div class="camera-empty">
+      <i class="fa-solid fa-video" aria-hidden="true"></i
+      ><span>{{
+        preview()
+          ? 'Camera preview'
+          : !cameraId()
+            ? 'Select a camera in widget properties'
+            : loading()
+              ? 'Loading snapshot…'
+              : 'Snapshot unavailable'
+      }}</span>
+    </div>
+  }
+</div>
+@if (!preview()) {
+  <div class="camera-footer" aria-live="polite">
+    @if (error()) {
+      <span class="camera-error">{{ error() }}</span>
+    } @else if (receivedAt()) {
+      <span>Received {{ receivedAt() | date: 'mediumTime' }}</span>
+    } @else {
+      <span>Snapshot viewer</span>
+    }
+  </div>
+}

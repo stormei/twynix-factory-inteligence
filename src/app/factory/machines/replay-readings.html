@@ -1,0 +1,18 @@
+<div class="readings" aria-label="Recorded readings at replay position">
+  <div>
+    <span>Recorded state</span
+    ><strong>{{
+      loading() ? 'Loading…' : stateError() ? 'Unavailable' : state() || 'No data'
+    }}</strong
+    ><small>{{ stateSource() === null ? '—' : 'Sample ' + time(stateSource()!) }}</small>
+  </div>
+  @for (reading of readings(); track reading.id) {
+    <div>
+      <span>{{ reading.name }}</span
+      ><strong
+        >{{ reading.status || reading.value }}
+        <em>{{ reading.status ? '' : reading.unit }}</em></strong
+      ><small>{{ reading.timestamp === null ? '—' : 'Sample ' + time(reading.timestamp) }}</small>
+    </div>
+  }
+</div>

@@ -1,0 +1,94 @@
+.palette-panel {
+  padding: 18px 12px;
+  border-right: 1px solid var(--tx-border-muted);
+}
+.palette-panel--collapsed {
+  padding: 12px 6px;
+}
+.palette-panel--collapsed .panel-heading {
+  justify-content: center;
+}
+.panel-heading > span,
+.widget-palette {
+  display: grid;
+  gap: 8px;
+}
+.palette-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 7px;
+  border: 1px solid var(--tx-border-muted);
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-1);
+  cursor: grab;
+}
+.palette-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: var(--tx-radius-sm);
+  background: var(--tx-surface-selected);
+  color: var(--tx-color-link);
+}
+.palette-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.palette-copy strong {
+  color: var(--tx-text-default);
+  font-size: 12px;
+  font-weight: 600;
+}
+.palette-copy small {
+  color: var(--tx-text-subtle);
+  font-size: 10px;
+}
+.add-widget {
+  min-width: 0;
+  padding: 0 7px;
+  color: var(--tx-color-link);
+  font-size: 11px;
+}
+.no-widgets {
+  color: var(--tx-text-subtle);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@container machine-dashboard (max-width: 520px) {
+  .palette-panel {
+    border-right: 0;
+    border-bottom: 1px solid var(--tx-border-muted);
+  }
+}
+// Editor chrome appears when it is needed, rather than covering every preview.
+.palette-search {
+  margin: 14px 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.palette-item {
+  border-color: transparent;
+  border-radius: var(--tx-radius-sm);
+  background: transparent;
+}
+.palette-item:hover,
+.palette-item:focus-within {
+  background: var(--tx-surface-selected);
+}
+.palette-panel[hidden] {
+  display: none;
+}
+.palette-group-title {
+  margin: 12px 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tx-text-muted);
+}
+.palette-group-title:first-child {
+  margin-top: 0;
+}

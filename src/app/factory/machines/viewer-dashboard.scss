@@ -1,0 +1,103 @@
+.viewer-dashboard-tabs {
+  display: flex;
+  flex: 1 1 100%;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  border-bottom: 0;
+  scrollbar-width: thin;
+  button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+  }
+  button[aria-current='page'] {
+    color: var(--tx-color-link);
+    border-bottom-color: var(--tx-color-link);
+    background: transparent;
+  }
+}
+.viewer-dashboard-title {
+  display: block;
+  padding: 0 0 12px;
+  color: var(--tx-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.viewer-workspace {
+  .page-heading {
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .asset-heading h1 {
+    margin: 0;
+  }
+  .asset-heading-actions {
+    gap: 8px;
+  }
+  .asset-kind {
+    display: none;
+  }
+}
+.viewer-asset-selector {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  margin-left: -10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tx-text-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  i {
+    font-size: 13px;
+    color: var(--tx-text-muted);
+  }
+  &:hover {
+    background: var(--tx-surface-selected);
+    border-color: var(--tx-border-default);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tx-border-focus);
+    outline-offset: 2px;
+  }
+}
+.viewer-section-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+@media (max-width: 650px) {
+  .viewer-workspace .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .viewer-workspace .asset-heading-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .viewer-asset-selector {
+    min-height: 44px;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.assigned-asset-menu-icon {
+  display: inline-block;
+  width: 16px;
+  margin-right: 10px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.dashboard-edit-icon {
+  font-size: var(--tx-font-size-sm);
+}

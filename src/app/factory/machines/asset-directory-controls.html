@@ -1,0 +1,81 @@
+<section class="machine-toolbar twx-list-toolbar" aria-label="Find an asset">
+  <twx-picker-search
+    class="machine-search"
+    [value]="search()"
+    label="Search assets"
+    placeholder="Find an asset…"
+    (valueChange)="searchChanged.emit($event)"
+  />
+  @if (!compact()) {
+    <ng-container [ngTemplateOutlet]="stateFilter" />
+  }
+  <button
+    mat-button
+    type="button"
+    [attr.aria-expanded]="viewOptionsOpen()"
+    aria-controls="asset-view-options"
+    (click)="optionsToggled.emit()"
+  >
+    <i class="fa-solid fa-sliders" aria-hidden="true"></i> {{ compact() ? 'View' : 'Options' }}
+  </button>
+  <span class="result-count">{{ filteredCount() }} of {{ totalCount() }}</span>
+</section>
+<div id="asset-view-options" class="list-options" [hidden]="!viewOptionsOpen()">
+  @if (compact()) {
+    <ng-container [ngTemplateOutlet]="stateFilter" />
+  }
+  @if (hasOrganization() || organizationFilterActive()) {
+    <details>
+      <summary>External identifiers</summary>
+      <factory-equipment-organization-filter
+        [contexts]="organizationContexts()"
+        [value]="organizationFilter()"
+        (valueChange)="organizationChanged.emit($event)"
+      />
+    </details>
+  }
+  <factory-saved-machine-views
+    scope="machines"
+    [value]="{ search: search(), filter: selectedState(), organization: organizationFilter() }"
+    (changed)="savedViewChanged.emit($event)"
+  />
+</div>
+
+@if (filtersActive()) {
+  <div class="active-filters" aria-label="Active filters">
+    @if (search().trim()) {
+      <span>Search: {{ search().trim() }}</span>
+    }
+    @if (selectedState() !== 'ALL') {
+      <span>{{
+        selectedState() === 'DATA' ? 'Missing / stale data' : 'State: ' + selectedState()
+      }}</span>
+    }
+    @for (entry of organizationEntries(); track entry[0]) {
+      <span>{{ entry[1] }}</span>
+    }
+    @if (filteredCount()) {
+      <button mat-button type="button" (click)="filtersCleared.emit()">Clear filters</button>
+    }
+  </div>
+}
+
+<ng-template #stateFilter>
+  @if (hasStateMonitoring() || selectedState() !== 'ALL') {
+    <label class="state-filter"
+      ><span>State</span
+      ><select
+        matNativeControl
+        [value]="selectedState()"
+        (change)="stateChanged.emit($any($event.target).value)"
+      >
+        <option value="ALL">All states</option>
+        @for (state of stateOptions; track state) {
+          <option [value]="state">{{ state }}</option>
+        }
+        <option value="DATA">Missing / stale data</option>
+        <option value="No state signal">No state signal</option>
+      </select></label
+    >
+  }
+</ng-template>

@@ -1,0 +1,53 @@
+@let r = report();
+<section class="detail" id="daily-report-detail" tabindex="-1">
+  <header>
+    <div>
+      <h2>{{ r.periodId }} · {{ assetName() }}</h2>
+      <span class="subheading">Finalized daily result</span>
+    </div>
+    <button mat-stroked-button (click)="closed.emit()" aria-label="Close report details">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+  @if (r.downtimeSeconds > 0) {
+    <button mat-stroked-button (click)="downtimeRequested.emit(r)">
+      <i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> Review downtime
+    </button>
+  }
+  <div class="states">
+    @for (state of ['RUNNING', 'IDLE', 'STOPPED', 'SETUP', 'FAULT']; track state) {
+      <div>
+        <span>{{ state }}</span
+        ><strong>{{ duration($any(r.stateSeconds)[state]) }}</strong>
+      </div>
+    }
+  </div>
+  <dl>
+    <dt>Reporting period</dt>
+    <dd>
+      {{ localTime(r.periodStart, r.timezone) }} – {{ localTime(r.periodEnd, r.timezone) }} ·
+      {{ r.timezone }}
+    </dd>
+    <dt>Data coverage</dt>
+    <dd>
+      {{
+        r.coveragePercent === undefined
+          ? 'Unavailable'
+          : (r.coveragePercent | number: '1.1-1') + '%'
+      }}
+    </dd>
+    <dt>No data during scheduled time</dt>
+    <dd>{{ duration(r.unknownSeconds) }}</dd>
+  </dl>
+  <details class="evidence">
+    <summary>Report evidence</summary>
+    <dl>
+      <dt>Calendar revision</dt>
+      <dd>{{ r.calendarRevision }}</dd>
+      <dt>Finalized</dt>
+      <dd>{{ localTime(r.finalizedAt, r.timezone) }} · {{ r.timezone }}</dd>
+      <dt>Report revision</dt>
+      <dd>{{ r.reportRevision }}</dd>
+    </dl>
+  </details>
+</section>

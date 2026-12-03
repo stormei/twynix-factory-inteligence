@@ -1,0 +1,10 @@
+<div class="schedule-calendar"><full-calendar [options]="calendarOptions()" /></div>
+<p class="preview-note">
+  {{ revision().timezone }} ·
+  {{
+    draft()
+      ? 'Unsaved changes from ' + revision().effectiveFrom
+      : 'Select a day to change hours; select a shift to edit its pattern.'
+  }}
+  · Excluded breaks are shaded
+</p>

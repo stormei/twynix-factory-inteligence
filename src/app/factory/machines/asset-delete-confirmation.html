@@ -1,0 +1,39 @@
+<twx-dialog
+  [open]="true"
+  size="compact"
+  [disableClose]="deleting()"
+  ariaLabelledBy="delete-title"
+  (openChange)="!$event && cancelled.emit()"
+>
+  <section class="twx-dialog-content-shell">
+    <h2 mat-dialog-title id="delete-title">Delete asset?</h2>
+    <mat-dialog-content>
+      <p id="delete-description">
+        <strong>{{ name() }}</strong> will be permanently removed.
+      </p>
+      @if (error()) {
+        <p class="delete-error" role="alert">{{ error() }}</p>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button
+        mat-button
+        cdkFocusInitial
+        type="button"
+        [disabled]="deleting()"
+        (click)="cancelled.emit()"
+      >
+        Cancel
+      </button>
+      <button
+        mat-flat-button
+        class="delete-confirm fi-destructive-primary"
+        type="button"
+        [disabled]="deleting()"
+        (click)="confirmed.emit()"
+      >
+        {{ deleting() ? 'Deleting…' : 'Delete asset' }}
+      </button>
+    </mat-dialog-actions>
+  </section>
+</twx-dialog>

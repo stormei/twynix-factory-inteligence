@@ -1,0 +1,119 @@
+@use './settings-section' as section;
+:host {
+  display: contents;
+}
+@include section.content;
+@include section.preview;
+@include section.help;
+.field-grid {
+  display: grid;
+  max-width: 900px;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.monogram-input {
+  max-width: 110px;
+}
+.preview-monogram {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 40px;
+  border: 1px solid #ffffff55;
+  border-radius: 4px;
+}
+.logo-settings {
+  display: grid;
+  gap: 12px;
+}
+.logo-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--tx-border-default);
+  border-radius: var(--tx-radius-sm);
+  color: var(--tx-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.logo-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.logo-upload:focus-within {
+  outline: 2px solid var(--tx-border-focus);
+}
+@media (max-width: 760px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 1150px) {
+  .settings-content .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.logo-size-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 24px;
+  max-width: 520px;
+}
+.logo-size-control {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.logo-size-control span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.logo-size-control output {
+  color: var(--tx-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.logo-size-control input {
+  width: 100%;
+  accent-color: var(--tx-color-primary);
+}
+.reset-logo-size {
+  justify-self: start;
+}
+.login-brand-preview {
+  max-width: 340px;
+  flex-wrap: wrap;
+}
+.brand-visibility {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 12px;
+}
+.brand-visibility label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.brand-visibility input {
+  accent-color: var(--tx-color-primary);
+}
+.login-preview-title {
+  flex-basis: 100%;
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}

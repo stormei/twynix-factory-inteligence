@@ -1,0 +1,53 @@
+@use '../../../styles/product-design' as product;
+@use './report-controls' as report;
+header {
+  @include product.page-heading;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tx-text-muted);
+}
+select {
+  min-width: 170px;
+  min-height: 38px;
+  padding: 8px;
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+  border: 1px solid var(--tx-border-default);
+  border-radius: 4px;
+}
+a {
+  margin-left: auto;
+  color: var(--tx-color-link);
+  font-size: 13px;
+  align-self: center;
+}
+@media (max-width: 600px) {
+  a {
+    margin-left: 0;
+  }
+}
+.export-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.export-actions a {
+  margin: 0;
+}
+.analysis-header {
+  @include report.controls;
+}
+.analysis-title {
+  min-width: 0;
+}
+.analysis-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

@@ -1,0 +1,109 @@
+.builder-toolbar {
+  position: sticky;
+  top: var(--tx-header-height);
+  z-index: 11;
+  margin-bottom: var(--tx-space-5);
+}
+.toolbar-mode,
+.toolbar-tool {
+  font-size: var(--tx-font-size-sm);
+}
+.toolbar-divider {
+  width: 1px;
+  height: 26px;
+  background: var(--tx-border-muted);
+}
+.toolbar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--tx-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.toolbar-name input {
+  width: 190px;
+  min-height: 34px;
+  font-size: 12px;
+}
+.toolbar-spacer {
+  flex: 1;
+}
+.builder-toolbar button[mat-flat-button] i {
+  margin-right: 5px;
+}
+.builder-toolbar button[mat-flat-button]:disabled {
+  opacity: 1;
+}
+.editor-status {
+  color: var(--tx-text-subtle);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.builder-toolbar .editor-status:not(:last-child) {
+  margin-right: 4px;
+}
+@container machine-dashboard (max-width: 760px) {
+  .toolbar-spacer {
+    flex-basis: 100%;
+    height: 0;
+  }
+}
+@media (max-width: 720px) {
+  .builder-toolbar {
+    top: var(--tx-header-height);
+  }
+  .toolbar-spacer {
+    flex-basis: 100%;
+    height: 0;
+  }
+}
+@media (max-width: 480px) {
+  .toolbar-mode,
+  .toolbar-divider {
+    display: none;
+  }
+  .toolbar-name {
+    order: -1;
+    flex: 1 1 100%;
+  }
+  .toolbar-name input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.toolbar-preview {
+  color: var(--tx-text-subtle);
+  font-size: 11px;
+  padding-right: 12px;
+  border-right: 1px solid var(--tx-border-muted);
+}
+.builder-toolbar {
+  position: sticky;
+  top: var(--tx-header-height);
+  z-index: 11;
+}
+@media (max-width: 780px) {
+  .builder-toolbar {
+    top: var(--tx-header-height);
+  }
+  .toolbar-preview {
+    display: none;
+  }
+}
+
+.toolbar-name input[aria-invalid='true'] {
+  border-color: var(--tx-text-danger);
+}
+.toolbar-name small {
+  color: var(--tx-text-danger);
+}
+
+.toolbar-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+}

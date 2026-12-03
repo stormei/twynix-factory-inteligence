@@ -1,0 +1,122 @@
+@let w = widget();
+<aside class="properties" aria-label="Widget properties" [attr.inert]="saving() ? '' : null">
+  <header>
+    <h2>Widget properties</h2>
+    <button
+      mat-icon-button
+      aria-label="Close widget properties"
+      class="close-properties"
+      (click)="closed.emit()"
+    >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+  <label class="twx-field"
+    ><span>Title</span
+    ><input
+      class="twx-input"
+      [value]="w.title"
+      maxlength="80"
+      (input)="patched.emit({ title: $any($event.target).value })"
+      [disabled]="saving()"
+  /></label>
+  @if (!summary(w.type)) {
+    <label class="twx-field"
+      ><span>Asset</span
+      ><select
+        class="twx-input"
+        [value]="w.assetId ?? ''"
+        (change)="assetSelected.emit($any($event.target).value)"
+        [disabled]="saving()"
+      >
+        <option value="" disabled>Select asset</option>
+        @for (a of assets(); track a.id) {
+          <option [value]="a.id">{{ a.name }}</option>
+        }
+      </select></label
+    >
+    @if (!assets().length) {
+      <p class="muted">Assign assets to this site before binding signals.</p>
+      @if (canConfigure()) {
+        <a mat-button routerLink="/organization">Assign assets</a>
+      }
+    }
+    @if (w.assetId && !asset() && !sourceError()) {
+      <p role="status" class="muted">Loading registered sources…</p>
+    }
+    @if (w.assetId) {
+      @if (w.type === 'camera') {
+        <label class="twx-field"
+          ><span>Registered camera</span
+          ><select
+            class="twx-input"
+            [value]="w.cameraId ?? ''"
+            (change)="cameraSelected.emit($any($event.target).value)"
+            [disabled]="saving()"
+          >
+            <option value="" disabled>Select camera</option>
+            @for (c of cameras(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select></label
+        >
+      } @else {
+        <label class="twx-field"
+          ><span>Registered measurement</span
+          ><select
+            class="twx-input"
+            [value]="w.measurementId ?? ''"
+            (change)="measurementSelected.emit($any($event.target).value)"
+            [disabled]="saving()"
+          >
+            <option value="" disabled>Select measurement</option>
+            @for (s of signals(); track s.id) {
+              <option [value]="s.id">{{ s.name }}</option>
+            }
+          </select></label
+        >
+        <p class="muted">Unit, precision and range come from the measurement.</p>
+      }
+      @if (sourceError()) {
+        <p class="error" role="alert">{{ sourceError() }}</p>
+      }
+      @if (asset()) {
+        <a mat-button [routerLink]="['/machines', w.assetId]">View asset</a>
+      }
+    }
+  }
+  <label class="twx-field"
+    ><span>Appearance</span
+    ><select
+      class="twx-input"
+      [value]="w.appearance"
+      (change)="patched.emit({ appearance: $any($event.target).value })"
+      [disabled]="saving()"
+    >
+      <option value="standard">Standard</option>
+      <option value="accent">Accent</option>
+    </select></label
+  >
+  @if (numeric(w.type) && !['trend', 'areaTrend', 'barChart'].includes(w.type)) {
+    <details>
+      <summary>Override gauge range</summary>
+      <label class="twx-field"
+        ><span>Minimum</span
+        ><input
+          class="twx-input"
+          type="number"
+          placeholder="Use measurement"
+          [value]="w.min ?? ''"
+          (input)="boundChanged.emit({ key: 'min', value: $any($event.target).value })" /></label
+      ><label class="twx-field"
+        ><span>Maximum</span
+        ><input
+          class="twx-input"
+          type="number"
+          placeholder="Use measurement"
+          [value]="w.max ?? ''"
+          (input)="boundChanged.emit({ key: 'max', value: $any($event.target).value })"
+      /></label>
+    </details>
+  }
+</aside>

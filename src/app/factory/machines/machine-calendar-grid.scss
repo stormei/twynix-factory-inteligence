@@ -1,0 +1,30 @@
+:host {
+  display: contents;
+}
+.preview-note {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+}
+.schedule-calendar {
+  margin-top: 16px;
+  --fc-classic-background: var(--tx-surface-1);
+  --fc-classic-foreground: var(--tx-text-primary);
+  --fc-classic-border: var(--tx-border-default);
+  --fc-classic-muted-foreground: var(--tx-text-muted);
+  --fc-classic-faint-foreground: var(--tx-text-subtle);
+  --fc-classic-faint: var(--tx-surface-2);
+  --fc-classic-muted: var(--tx-surface-3);
+  --fc-classic-strong: var(--tx-border-default);
+  --fc-classic-strong-border: var(--tx-border-default);
+  --fc-classic-button: var(--tx-surface-2);
+  --fc-classic-button-border: var(--tx-border-default);
+  --fc-classic-button-foreground: var(--tx-text-primary);
+  --fc-classic-button-strong: var(--tx-surface-info);
+  --fc-classic-button-strong-border: var(--tx-color-link);
+  --fc-classic-primary: var(--tx-color-link);
+  --fc-classic-highlight: var(--tx-surface-info);
+  --fc-classic-today: var(--tx-surface-info);
+}
+.preview-note {
+  margin: 16px 0;
+}

@@ -1,0 +1,336 @@
+{
+  "schemaVersion": 1,
+  "status": "NATIVE_ASSET_GRANTS_AND_FRONTEND_GUARDS_VERIFIED_SOURCE_ACCESS_PENDING",
+  "inspectedAt": "2026-10-04",
+  "instance": "http://192.168.1.148:8080",
+  "reportedVersion": "4.4",
+  "exactBuildVerified": false,
+  "livePreparation": {
+    "date": "2026-10-04",
+    "savedUnassignedRoles": [
+      "Factory Monitoring Read",
+      "Factory Asset Engineering",
+      "Factory Asset Creation"
+    ],
+    "userMembershipsChanged": true,
+    "roleAssignmentsApplied": true,
+    "observedTestAccounts": [
+      "engineer@brunvoll.no",
+      "manager@brunvoll.no",
+      "m10@brunvoll.no",
+      "m11@brunvoll.no"
+    ],
+    "sourceEntityGrants": "Not prepared or applied; inspect machine bindings and resolve shared-device isolation first.",
+    "confirmedByUser": "2026-10-04: pleas do it",
+    "appliedAssignments": [
+      {
+        "account": "engineer@brunvoll.no",
+        "preset": "engineer",
+        "assets": [
+          "Shop floor",
+          "M10",
+          "M11",
+          "M12"
+        ],
+        "assetCreation": true
+      },
+      {
+        "account": "manager@brunvoll.no",
+        "preset": "management",
+        "assets": [
+          "Shop floor",
+          "M10",
+          "M11",
+          "M12"
+        ],
+        "readOnly": true
+      },
+      {
+        "account": "m10@brunvoll.no",
+        "preset": "operator",
+        "assets": [
+          "M10"
+        ],
+        "readOnly": true
+      },
+      {
+        "account": "m11@brunvoll.no",
+        "preset": "operator",
+        "assets": [
+          "M11"
+        ],
+        "readOnly": true
+      }
+    ],
+    "userGroups": {
+      "Factory Engineers": "7684b8d0-bfc8-11f1-9ed8-e7987367a071",
+      "Factory Management": "77811a30-bfc8-11f1-9ed8-e7987367a071",
+      "Factory Operators - M10": "786ab6e0-bfc8-11f1-9ed8-e7987367a071",
+      "Factory Operators - M11": "795516e0-bfc8-11f1-9ed8-e7987367a071"
+    },
+    "assetGroups": [
+      {
+        "name": "Factory monitoring assets",
+        "id": "504bb7e0-bfc8-11f1-9ed8-e7987367a071",
+        "assets": [
+          "Shop floor",
+          "M10",
+          "M11",
+          "M12"
+        ]
+      },
+      {
+        "name": "M10 monitoring",
+        "assets": [
+          "M10"
+        ]
+      },
+      {
+        "name": "M11 monitoring",
+        "id": "a39ce950-bfc8-11f1-9ed8-e7987367a071",
+        "assets": [
+          "M11"
+        ]
+      }
+    ],
+    "verification": "Native role assignments plus live login/navigation tests completed. No destructive mutation submitted. Source-device permissions and full engineer creation/write lifecycle require separate verification.",
+    "loginTests": {
+      "date": "2026-10-04",
+      "target": "Factory Angular app via TwynIX",
+      "results": [
+        {
+          "account": "engineer@brunvoll.no",
+          "login": "PASS",
+          "visibleMachines": [
+            "M10",
+            "M11",
+            "M12"
+          ]
+        },
+        {
+          "account": "manager@brunvoll.no",
+          "login": "PASS",
+          "visibleMachines": [
+            "M10",
+            "M11",
+            "M12"
+          ]
+        },
+        {
+          "account": "m10@brunvoll.no",
+          "login": "PASS",
+          "visibleMachines": [
+            "M10"
+          ]
+        },
+        {
+          "account": "m11@brunvoll.no",
+          "login": "PASS",
+          "visibleMachines": [
+            "M11"
+          ],
+          "ownDashboard": "Loaded availability, machineState and state history; spindleSpeed had no current value."
+        }
+      ],
+      "gaps": [
+        "Raw DEVICE sources have no grants for these roles; do not grant a shared Kepware device broadly.",
+        "Full creation/save/rollback workflow for newly created assets and native group placement remains to be verified.",
+        "Proxy mutation enforcement has not been re-audited against the current deployed revision; native ThingsBoard remains authoritative."
+      ],
+      "evidence": [
+        "output/access-test-engineer.jpg",
+        "output/access-test-manager.jpg",
+        "output/access-test-m10.jpg",
+        "output/access-test-m11.jpg",
+        "output/access-management-readonly.png",
+        "output/access-operator-readonly.png"
+      ],
+      "frontendPermissionVerification": {
+        "source": "GET /api/permissions/allowedPermissions userPermissions through existing proxy",
+        "allFourLogins": "PASS",
+        "restrictedConfigurationHidden": "PASS",
+        "managementAndOperatorsCreationAndActionsHidden": "PASS",
+        "managerAndBothOperatorsDirectEditorRedirect": "PASS",
+        "managerDirectConfigurationRedirect": "PASS",
+        "engineerScopedMachineEdit": "PASS",
+        "engineerDeleteHidden": "PASS (native DELETE not granted)",
+        "operatorM11Dashboard": "PASS; availability/state/history visible, raw measurement unavailable",
+        "tests": 170,
+        "productionBuild": "PASS with existing budget/CommonJS warnings"
+      }
+    }
+  },
+  "evidence": {
+    "roleTypes": [
+      "Generic",
+      "Group"
+    ],
+    "genericEditorColumns": [
+      "Resource",
+      "Allowed",
+      "Denied"
+    ],
+    "denyPrecedenceVerified": false,
+    "existingCustomRole": {
+      "name": "standard user",
+      "type": "Group",
+      "operations": [
+        "Read",
+        "RPC Call"
+      ]
+    },
+    "existingUserGroups": [
+      "Tenant Administrators",
+      "Tenant Users",
+      "All"
+    ],
+    "tenantUsersBinding": {
+      "role": "Tenant User",
+      "type": "Generic"
+    },
+    "existingAssetGroups": [
+      "All"
+    ],
+    "factoryAssets": [
+      "Shop floor",
+      "M10",
+      "M11",
+      "M12"
+    ]
+  },
+  "appPresets": [
+    {
+      "id": "administrator",
+      "label": "Tenant administrator",
+      "scope": "tenant",
+      "existingGroup": "Tenant Administrators",
+      "configureApp": true,
+      "configureAssets": true
+    },
+    {
+      "id": "engineer",
+      "label": "Engineer",
+      "userGroup": "Factory Engineers",
+      "scope": "assigned engineering asset groups",
+      "configureApp": false,
+      "configureAssets": true
+    },
+    {
+      "id": "management",
+      "label": "Management",
+      "userGroup": "Factory Management",
+      "scope": "all factory monitoring assets and approved sources",
+      "configureApp": false,
+      "configureAssets": false
+    },
+    {
+      "id": "operator",
+      "label": "Operator",
+      "userGroupPattern": "Factory Operators - <work centre>",
+      "scope": "explicitly assigned assets and approved sources",
+      "configureApp": false,
+      "configureAssets": false
+    }
+  ],
+  "proposedNativeRoles": [
+    {
+      "name": "Factory Monitoring Read",
+      "type": "Group",
+      "operations": [
+        "Read",
+        "Read Attributes",
+        "Read Telemetry"
+      ],
+      "users": [
+        "manager@brunvoll.no",
+        "m10@brunvoll.no",
+        "m11@brunvoll.no"
+      ],
+      "assignments": [
+        {
+          "userGroup": "Factory Management",
+          "assetGroup": "Factory monitoring assets"
+        },
+        {
+          "userGroup": "Factory Operators - M10",
+          "assetGroup": "M10 monitoring"
+        },
+        {
+          "userGroup": "Factory Operators - M11",
+          "assetGroup": "M11 monitoring"
+        }
+      ]
+    },
+    {
+      "name": "Factory Asset Engineering",
+      "type": "Group",
+      "operations": [
+        "Read",
+        "Read Attributes",
+        "Read Telemetry",
+        "Read Calculated Field and Alarm Rules",
+        "Write",
+        "Write Attributes",
+        "Write Calculated Field and Alarm Rules"
+      ],
+      "users": [
+        "engineer@brunvoll.no"
+      ],
+      "assignments": [
+        {
+          "userGroup": "Factory Engineers",
+          "assetGroup": "Factory monitoring assets"
+        }
+      ]
+    },
+    {
+      "name": "Factory Asset Creation",
+      "type": "Generic",
+      "resourcePermissions": [
+        {
+          "resource": "Asset",
+          "allowed": [
+            "Create"
+          ],
+          "denied": []
+        }
+      ],
+      "users": [
+        "engineer@brunvoll.no"
+      ],
+      "assignments": [
+        {
+          "userGroup": "Factory Engineers"
+        }
+      ]
+    }
+  ],
+  "excludedMonitoringPermissions": [
+    "RPC Call",
+    "Read Credentials",
+    "Write Credentials",
+    "Write Telemetry",
+    "Share Group"
+  ],
+  "assignmentRules": [
+    "Retain existing administrator access without modification.",
+    "Reuse one monitoring role with different user-group/entity-group scopes for Management and Operators.",
+    "Do not put restricted users in broad default Tenant Users or administrator groups.",
+    "Do not grant management or operator users generic all-tenant asset access.",
+    "Engineering source-device permissions are read-only; never attach asset engineering write operations to device groups.",
+    "New assets must be added to the authorized engineering group using a guarded creation workflow before success is reported.",
+    "Native ThingsBoard dashboards are distinct from Factory presentation.dashboards stored in asset SERVER_SCOPE attributes.",
+    "No live user membership or role grant is authorized by this blueprint. Confirm recipient identities and exact asset/source scope before applying grants."
+  ],
+  "implementationGates": [
+    "Verify native role assignment and default permissions using dedicated accounts; deny precedence is not established by the UI labels alone.",
+    "Determine minimal own-profile and directory permissions for each preset using native denied-operation tests.",
+    "Replace frontend authority-only checks with server-verified capabilities and route/action guards.",
+    "Update TwynIX guarded Factory endpoints to authorize native permissions rather than simply accept TENANT_ADMIN; preserve caller tokens.",
+    "Keep availability Rule Chain provisioning administrator-only until a narrow managed-chain engineering policy is verified; do not grant all-tenant Rule Chain writes.",
+    "Verify operator raw sources, cameras, alarms, historical data and realtime queries without privileged token fallback.",
+    "Resolve shared-device tag isolation before giving restricted operators access to a central Kepware Device.",
+    "Ensure operator floor layouts cannot disclose names or embedded graphics/metadata for unauthorized assets.",
+    "Test direct asset URLs, generic attribute writes, entity inventory, websocket queries, reports, CSV/PDF exports and account changes under all four presets."
+  ]
+}

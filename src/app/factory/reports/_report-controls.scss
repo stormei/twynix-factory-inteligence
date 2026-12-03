@@ -1,0 +1,83 @@
+// Scope fields are shared with the projected report-type component.
+@mixin fields {
+  .scope-control {
+    display: grid;
+    gap: 6px;
+    min-width: 170px;
+    max-width: 320px;
+    color: var(--tx-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .scope-control label {
+    display: grid;
+    gap: 6px;
+  }
+  .scope-control select,
+  .scope-control input,
+  .scope-picker {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--tx-control-height, 38px);
+    padding: 7px 12px;
+    border: 1px solid var(--tx-border-default);
+    border-radius: var(--tx-radius-sm);
+    color: var(--tx-text-default);
+    background: var(--tx-surface-1);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .asset-control {
+    width: 250px;
+  }
+  .scope-picker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .scope-picker span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .scope-picker i {
+    color: var(--tx-text-muted);
+    font-size: 10px;
+    flex: none;
+  }
+  .scope-picker:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .scope-picker:focus-visible,
+  .scope-control select:focus-visible,
+  .scope-control input:focus-visible {
+    outline: 2px solid var(--tx-border-focus);
+    outline-offset: 2px;
+  }
+  @media (max-width: 700px) {
+    .scope-control {
+      flex: 1 1 150px;
+      min-width: 0;
+      max-width: none;
+    }
+    .asset-control {
+      width: auto;
+    }
+  }
+}
+
+// Report scope controls share geometry across single-asset and comparison workspaces.
+@mixin controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+  @include fields;
+}

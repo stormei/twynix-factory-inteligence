@@ -1,0 +1,190 @@
+@use 'sass:string';
+:host {
+  display: contents;
+}
+.panel {
+  padding: 0;
+}
+.machine-floor {
+  --tile-width: 250px;
+  --tile-height: 184px;
+  --tile-padding: 18px;
+  --tile-footer-height: 68px;
+  --tile-name-size: 21px;
+  --tile-state-size: 18px;
+  --tile-reading-size: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-width)), 1fr));
+  gap: 12px;
+}
+.machine-floor[data-size='compact'] {
+  --tile-width: 175px;
+  --tile-height: 150px;
+  --tile-padding: 12px;
+  --tile-footer-height: 76px;
+  --tile-name-size: 16px;
+  --tile-state-size: 14px;
+  --tile-reading-size: 16px;
+  gap: 8px;
+}
+.machine-floor[data-size='large'] {
+  --tile-width: 280px;
+  --tile-height: 212px;
+  --tile-padding: 20px;
+  --tile-footer-height: 72px;
+  --tile-name-size: 23px;
+  --tile-state-size: 20px;
+  --tile-reading-size: 20px;
+}
+.machine-tile {
+  --tile-color: var(--tx-tile-unknown-surface);
+  --tile-text: var(--tx-tile-unknown-text);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: var(--tile-height);
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  color: var(--tile-text);
+  text-decoration: none;
+  background: var(--tile-color);
+  box-shadow: none;
+}
+@each $state in running, idle, stopped, setup, fault {
+  .machine-tile[data-state='#{string.to-upper-case($state)}'] {
+    --tile-color: var(--tx-floor-#{$state}-header);
+    --tile-text: var(--tx-floor-label);
+  }
+}
+.machine-tile[data-state='IDLE'] {
+  --tile-text: var(--tx-floor-idle-label);
+}
+.machine-tile:hover {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 32%, transparent);
+}
+.machine-tile:focus-visible {
+  outline: 3px solid var(--tx-border-focus);
+  outline-offset: 3px;
+}
+.tile-name-row {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--tile-padding);
+}
+.tile-name-row h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--tile-name-size);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+}
+.tile-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tile-status i {
+  width: 16px;
+  flex: none;
+  text-align: center;
+  font-size: 13px;
+}
+.tile-status strong {
+  font-size: var(--tile-state-size);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tile-data {
+  min-height: var(--tile-footer-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px var(--tile-padding) 14px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.tile-reading {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.tile-reading > span {
+  font-size: 10px;
+  line-height: 1.3;
+}
+.tile-reading > strong {
+  font-size: var(--tile-reading-size);
+  font-weight: 550;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.tile-reading small {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.tile-reading > .kpi-status {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.tile-source {
+  max-width: 48%;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: right;
+  text-wrap: balance;
+}
+.machine-floor[data-size='compact'] .tile-name-row {
+  gap: 8px;
+}
+.machine-floor[data-size='compact'] .tile-status {
+  gap: 6px;
+}
+.machine-floor[data-size='compact'] .tile-status i {
+  width: 12px;
+  font-size: 11px;
+}
+.machine-floor[data-size='compact'] .tile-data {
+  gap: 8px;
+  padding-block: 10px;
+}
+.machine-floor[data-size='compact'] .tile-source {
+  font-size: 10px;
+}
+.floor-empty {
+  font-size: 13px;
+  color: var(--tx-text-muted);
+}
+.machine-tile {
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+.machine-floor.operator-tiles {
+  --tile-width: 280px;
+  --tile-height: 220px;
+  gap: 16px;
+}
+.machine-floor.operator-tiles[data-size='compact'] {
+  --tile-width: 180px;
+  --tile-height: 130px;
+}
+.machine-floor.operator-tiles[data-size='large'] {
+  --tile-width: 340px;
+  --tile-height: 230px;
+}

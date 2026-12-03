@@ -1,0 +1,205 @@
+/*
+ * Twynix button contract
+ *
+ * Angular Material is the interaction and accessibility foundation. These
+ * Twynix classes theme Material buttons and remain temporarily compatible with
+ * legacy native buttons while feature templates are migrated.
+ */
+.twx-button,
+.twx-action-btn,
+.twx-action-btn-secondary,
+.twx-action-button,
+.twx-summary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tx-space-2);
+  min-width: 64px;
+  height: var(--tx-control-height);
+  min-height: var(--tx-control-height);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--tx-radius-xs);
+  appearance: none;
+  font: inherit;
+  font-size: var(--tx-font-size-md);
+  font-weight: var(--tx-font-weight-medium);
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.twx-button > i,
+.twx-button > mat-icon,
+.twx-button > .mat-icon,
+.twx-action-btn > i,
+.twx-action-btn > mat-icon,
+.twx-action-btn > .mat-icon,
+.twx-action-btn-secondary > i,
+.twx-action-btn-secondary > mat-icon,
+.twx-action-btn-secondary > .mat-icon,
+.twx-action-button > i,
+.twx-action-button > mat-icon,
+.twx-action-button > .mat-icon,
+.twx-summary-btn > i,
+.twx-summary-btn > mat-icon,
+.twx-summary-btn > .mat-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.twx-button:focus-visible,
+.twx-action-btn:focus-visible,
+.twx-action-btn-secondary:focus-visible,
+.twx-action-button:focus-visible,
+.twx-summary-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--tx-focus-ring-strong);
+}
+
+.twx-button:disabled,
+.twx-button[aria-disabled='true'],
+.twx-action-btn:disabled,
+.twx-action-btn[aria-disabled='true'],
+.twx-action-btn-secondary:disabled,
+.twx-action-btn-secondary[aria-disabled='true'],
+.twx-action-button:disabled,
+.twx-action-button[aria-disabled='true'],
+.twx-summary-btn:disabled,
+.twx-summary-btn[aria-disabled='true'] {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.twx-button--icon {
+  min-width: var(--tx-control-height);
+  width: var(--tx-control-height);
+  padding: 0;
+}
+
+.mat-mdc-menu-item > i {
+  width: 18px;
+  flex: 0 0 18px;
+  margin-right: 12px;
+  color: var(--tx-text-muted);
+  line-height: 1;
+  text-align: center;
+}
+
+.twx-menu-item--danger.mat-mdc-menu-item,
+.twx-menu-item--danger.mat-mdc-menu-item .mat-mdc-menu-item-text,
+.twx-menu-item--danger.mat-mdc-menu-item i {
+  color: var(--tx-text-danger);
+}
+
+.twx-menu-item--danger.mat-mdc-menu-item:hover {
+  background: var(--tx-surface-danger);
+}
+
+.twx-button--secondary,
+.twx-action-btn-secondary,
+.twx-action-button,
+.twx-action-button--outline,
+.twx-summary-btn,
+.twx-summary-btn-outline {
+  --mat-button-outlined-outline-color: var(--tx-border-default);
+  --mat-button-outlined-label-text-color: var(--tx-text-strong);
+  --mat-button-outlined-state-layer-color: var(--tx-color-primary);
+  --mat-button-outlined-ripple-color: rgba(14, 116, 181, 0.14);
+  border-color: var(--tx-border-default);
+  background: var(--tx-surface-1);
+  color: var(--tx-text-strong);
+}
+
+.twx-button--secondary:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-btn-secondary:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-button:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-button--outline:hover:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn:hover:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn-outline:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--tx-color-primary);
+  background: var(--tx-surface-info);
+  color: var(--tx-color-primary-strong);
+}
+
+.twx-button--secondary:active:not(:disabled):not([aria-disabled='true']),
+.twx-action-btn-secondary:active:not(:disabled):not([aria-disabled='true']),
+.twx-action-button:active:not(:disabled):not([aria-disabled='true']),
+.twx-action-button--outline:active:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn:active:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn-outline:active:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--tx-color-primary-strong);
+  background: #e2effc;
+}
+
+.twx-button--primary,
+.twx-action-btn,
+.twx-action-button--primary,
+.twx-summary-btn-primary {
+  --mat-button-filled-container-color: var(--tx-color-primary-strong);
+  --mat-button-filled-label-text-color: var(--tx-text-inverse);
+  --mat-button-filled-state-layer-color: var(--tx-text-inverse);
+  --mat-button-filled-ripple-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--tx-color-primary-strong);
+  background: var(--tx-color-primary-strong);
+  color: var(--tx-text-inverse);
+}
+
+.twx-button--primary:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-btn:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-button--primary:hover:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--tx-color-primary-hover);
+  background: var(--tx-color-primary-hover);
+  color: var(--tx-text-inverse);
+}
+
+.twx-button--primary:active:not(:disabled):not([aria-disabled='true']),
+.twx-action-btn:active:not(:disabled):not([aria-disabled='true']),
+.twx-action-button--primary:active:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn-primary:active:not(:disabled):not([aria-disabled='true']) {
+  border-color: #0b3a63;
+  background: #0b3a63;
+}
+
+.twx-button--danger,
+.twx-action-button--danger,
+.twx-summary-btn-danger,
+.twx-action-btn[color='warn'] {
+  --mat-button-filled-container-color: #b91c1c;
+  --mat-button-filled-label-text-color: var(--tx-text-inverse);
+  --mat-button-filled-state-layer-color: var(--tx-text-inverse);
+  --mat-button-filled-ripple-color: rgba(255, 255, 255, 0.22);
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: var(--tx-text-inverse);
+}
+
+.twx-button--danger:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-button--danger:hover:not(:disabled):not([aria-disabled='true']),
+.twx-summary-btn-danger:hover:not(:disabled):not([aria-disabled='true']),
+.twx-action-btn[color='warn']:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: #991b1b;
+  background: #991b1b;
+}
+
+.twx-button--danger:focus-visible,
+.twx-action-button--danger:focus-visible,
+.twx-summary-btn-danger:focus-visible,
+.twx-action-btn[color='warn']:focus-visible {
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.24);
+}

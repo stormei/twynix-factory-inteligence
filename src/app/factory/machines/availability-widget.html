@@ -1,0 +1,239 @@
+@if (preview()) {
+  <header><span class="status">Sample preview</span></header>
+}
+@if (loading() && !reading() && !preview()) {
+  <p class="empty" role="status">Loading availability…</p>
+} @else if (preview() || view().report) {
+  @if (timelineMode()) {
+    <div class="timeline-kpi">
+      <div>
+        <strong>{{
+          view().percentage === null ? '—' : (view().percentage | number: '1.1-1') + '%'
+        }}</strong
+        ><span>{{
+          preview()
+            ? 'Availability'
+            : view().percentage === null
+              ? error() || view().label
+              : 'Availability'
+        }}</span>
+      </div>
+      @if (view().report; as report) {
+        <dl>
+          @for (segment of segments(); track segment.kind) {
+            @if (segment.kind === 'uptime' || segment.kind === 'downtime' || segment.seconds > 0) {
+              <div>
+                <dt><i [class]="segment.kind" aria-hidden="true"></i>{{ segment.label }}</dt>
+                <dd>{{ duration(segment.seconds) }}</dd>
+              </div>
+            }
+          }
+          <div>
+            <dt>Scheduled so far</dt>
+            <dd>{{ duration(report.scheduledSeconds) }}</dd>
+          </div>
+        </dl>
+      }
+    </div>
+  } @else {
+    <div class="summary">
+      <div class="availability-primary" aria-live="polite">
+        @if (view().percentage !== null) {
+          <strong class="availability-number"
+            >{{ view().percentage | number: '1.1-1' }}<small>%</small></strong
+          >
+        } @else {
+          <strong class="availability-number placeholder" aria-label="Availability unavailable"
+            >—</strong
+          >
+          @if (!preview()) {
+            <span class="availability-status" [matTooltip]="statusHint()" role="status">{{
+              error() || view().label
+            }}</span>
+          }
+        }
+        <span class="availability-basis">Elapsed scheduled time</span>
+        @if (target() !== undefined) {
+          <span
+            class="target"
+            [class.met]="view().percentage !== null && view().percentage! >= target()!"
+            [class.missed]="view().percentage !== null && view().percentage! < target()!"
+            >Target {{ target() | number: '1.0-1' }}%</span
+          >
+        }
+        @if (view().report; as report) {
+          <div class="availability-breakdown" aria-hidden="true">
+            @for (segment of segments(); track segment.kind) {
+              <span
+                [class]="segment.kind"
+                [style.flex-grow]="segment.width"
+                [class.highlighted]="highlighted() === segment.kind"
+              ></span>
+            }
+          </div>
+        }
+      </div>
+      <dl class="durations">
+        @if (view().report; as report) {
+          <div class="scheduled">
+            <dt>Scheduled so far</dt>
+            <dd>{{ duration(report.scheduledSeconds) }}</dd>
+          </div>
+          @for (segment of segments(); track segment.kind) {
+            @if (segment.kind === 'uptime' || segment.kind === 'downtime' || segment.seconds > 0) {
+              <div
+                class="duration-row"
+                tabindex="0"
+                [class.highlighted]="highlighted() === segment.kind"
+                [matTooltip]="segment.label + ': ' + exactDuration(segment.seconds)"
+                [attr.aria-label]="segment.label + ': ' + exactDuration(segment.seconds)"
+                (mouseenter)="hovered.set(segment.kind)"
+                (mouseleave)="hovered.set(null)"
+                (focusin)="focused.set(segment.kind)"
+                (focusout)="focused.set(null)"
+              >
+                <dt><i [class]="segment.kind" aria-hidden="true"></i>{{ segment.label }}</dt>
+                <dd>{{ duration(segment.seconds) }}</dd>
+              </div>
+            }
+          }
+        }
+      </dl>
+    </div>
+  }
+  @if (!preview() && view().report; as report) {
+    <footer>
+      @if (report.coveragePercent !== undefined && report.coveragePercent < 100) {
+        <span title="Share of scheduled time with valid asset-state data"
+          >Data coverage {{ report.coveragePercent | number: '1.1-1' }}%</span
+        >
+      }
+      <time [title]="(report.calculatedAt | date: 'medium') || ''"
+        >Updated {{ report.calculatedAt | date: 'HH:mm' }}</time
+      >
+    </footer>
+  }
+} @else {
+  <div class="empty-availability">
+    <p role="status">{{ emptyLabel() }}</p>
+    @if (!setupLoading()) {
+      <button class="twx-button twx-button--ghost" type="button" (click)="retrySetup()">
+        Check setup again
+      </button>
+    }
+    @if (setupStatus()?.canConfigure && !readOnly()) {
+      <a
+        class="twx-button twx-button--ghost"
+        [routerLink]="['/machines', machineId(), 'edit']"
+        [queryParams]="{ tab: 'calendar' }"
+        >Review availability setup <i class="fa-solid fa-arrow-right" aria-hidden="true"></i
+      ></a>
+    }
+  </div>
+}
+
+@if (!compact() && !preview() && (timelineMode() || view().report)) {
+  <details class="timeline" [open]="timelineMode()" (toggle)="toggleTimeline($event)">
+    <summary>{{ timelineMode() ? 'Recorded state history' : 'State timeline' }}</summary>
+    @if (timelineOpen()) {
+      <div class="timeline-toolbar">
+        <label
+          >Range
+          <select class="twx-select" [value]="historyMinutes()" (change)="rangeChange.emit($event)">
+            <option value="15">15 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="480">8 hours</option>
+            <option value="1440">24 hours</option>
+          </select></label
+        >
+        <div class="timeline-actions">
+          @if (timelineMode()) {
+            <button
+              type="button"
+              class="twx-button twx-button--ghost"
+              [attr.aria-label]="timelinePaused() ? 'Resume live timeline' : 'Pause live timeline'"
+              [title]="timelinePaused() ? 'Resume live timeline' : 'Pause live timeline'"
+              [attr.aria-pressed]="timelinePaused()"
+              (click)="toggleTimelinePaused()"
+            >
+              <i
+                [class]="timelinePaused() ? 'fa-solid fa-play' : 'fa-solid fa-pause'"
+                aria-hidden="true"
+              ></i>
+              @if (timelinePaused()) {
+                <span>Paused</span>
+              }
+            </button>
+          }
+          <button
+            type="button"
+            class="twx-button twx-button--ghost"
+            aria-label="Zoom in"
+            (click)="zoomHistory(0.5)"
+          >
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="twx-button twx-button--ghost"
+            aria-label="Zoom out"
+            (click)="zoomHistory(2)"
+          >
+            <i class="fa-solid fa-minus" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="twx-button twx-button--ghost" (click)="resetHistoryZoom()">
+            Reset
+          </button>
+          <button
+            type="button"
+            class="twx-button twx-button--ghost"
+            aria-label="Refresh state timeline"
+            [disabled]="historyLoading()"
+            (click)="requestHistory.emit()"
+          >
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      @if (historyLoading()) {
+        <p class="history-message" role="status">Loading timeline…</p>
+      }
+      @if (historyError()) {
+        <p class="history-message" role="alert">{{ historyError() }}</p>
+      }
+      @if (historyLimited()) {
+        <p class="history-message" role="status">Sample limit reached. Select a shorter range.</p>
+      }
+      @if (timelineMode()) {
+        <factory-vis-state-timeline
+          [currentState]="currentState()"
+          #timeline
+          [samples]="samples()"
+          [start]="historyStart()"
+          [end]="historyEnd()"
+        />
+      } @else {
+        <factory-state-history-chart
+          #timeline
+          [samples]="samples()"
+          [start]="historyStart()"
+          [end]="historyEnd()"
+        />
+      }
+      <p class="history-message" [hidden]="timelineMode()">
+        Recorded states · Hover for details, select a segment to zoom
+      </p>
+    }
+  </details>
+}
+
+@if (preview() && timelineMode()) {
+  <div class="sample-timeline" aria-label="Sample state history">
+    <span class="sample-running" style="flex: 4"></span>
+    <span class="sample-stopped" style="flex: 1"></span>
+    <span class="sample-running" style="flex: 3"></span>
+    <span class="sample-stopped" style="flex: 1"></span>
+    <span class="sample-running" style="flex: 1"></span>
+  </div>
+  <div class="sample-time-axis"><span>08:00</span><span>11:00</span><span>14:00</span></div>
+}

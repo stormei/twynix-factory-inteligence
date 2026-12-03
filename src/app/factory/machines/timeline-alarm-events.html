@@ -1,0 +1,59 @@
+@if (diagnostic() && (alarms().length || alarmError())) {
+  <div class="trend-events">
+    <header>
+      <strong>Recorded alarms</strong
+      ><span>{{ alarms().length }}{{ alarmLimited() ? ' · Limit reached' : '' }}</span>
+    </header>
+    @if (alarmError()) {
+      <p class="notice" role="alert">{{ alarmError() }}</p>
+    }
+    @for (alarm of alarms().slice(0, 20); track alarm.id.id) {
+      <div class="trend-event">
+        <time>{{ formatIntervalTime(alarm.createdTime) }}</time
+        ><button mat-button (click)="inspected.emit(alarm)">{{ alarm.type }}</button
+        ><span>{{ alarm.severity }}</span
+        ><button mat-button (click)="focused.emit(alarm)">Focus ±5m</button>
+      </div>
+    } @empty {
+      <p class="notice" role="status">
+        {{
+          alarmLoading()
+            ? 'Loading alarms…'
+            : alarmError()
+              ? ''
+              : 'No alarms recorded in this range'
+        }}
+      </p>
+    }
+    @if (alarms().length > 20) {
+      <p class="notice">
+        Showing 20 of {{ alarms().length }} alarms · Narrow the period for detail
+      </p>
+    }
+  </div>
+}
+@if (!diagnostic() && showAlarms()) {
+  @if (alarmError()) {
+    <p class="notice" role="alert">{{ alarmError() }}</p>
+  }
+  @if (alarmLimited()) {
+    <p class="notice" role="status">Up to 200 recorded alarms · Select a shorter range</p>
+  }
+  <details class="alarm-events">
+    <summary>
+      Recorded alarms <span>{{ alarms().length }}{{ alarmLoading() ? ' · Loading…' : '' }}</span>
+    </summary>
+    <p class="notice">Creation timestamps · Status as last read</p>
+    @for (alarm of alarms(); track alarm.id.id) {
+      <button type="button" class="alarm-event" (click)="inspected.emit(alarm)">
+        <time>{{ formatTime(alarm.createdTime) }}</time
+        ><strong>{{ alarm.type }}</strong
+        ><span>{{ alarm.severity }}</span>
+      </button>
+    } @empty {
+      @if (!alarmLoading() && !alarmError()) {
+        <p class="notice">No alarms recorded in this range</p>
+      }
+    }
+  </details>
+}

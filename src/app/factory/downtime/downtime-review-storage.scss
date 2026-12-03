@@ -1,0 +1,38 @@
+:host {
+  display: contents;
+}
+.review-storage {
+  margin: 12px 0;
+  border-bottom: 1px solid var(--tx-border-subtle);
+  font-size: 12px;
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    color: var(--tx-text-muted);
+  }
+  summary span {
+    margin-left: 12px;
+    color: var(--tx-text-warning);
+  }
+  .storage-content {
+    padding: 8px 0 16px;
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 40px;
+    margin: 0;
+  }
+  dt,
+  p {
+    color: var(--tx-text-muted);
+  }
+  dd {
+    margin: 4px 0 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  p {
+    margin: 12px 0;
+  }
+}

@@ -1,0 +1,258 @@
+@font-face {
+  font-family: Inter;
+  src: url('/inter.woff2');
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13px;
+  color-scheme: light;
+  --canvas: #f4f6f9;
+  --surface: #fff;
+  --soft: #f7f9fc;
+  --border: #dce3eb;
+  --text: #273449;
+  --strong: #17243a;
+  --muted: #627389;
+  --blue: #0f6496;
+  --selected: #eaf2f8;
+  --header: #0b2b46;
+  --running: #56cd99;
+  --idle: #ffcf63;
+  --fault: #fa858a;
+  --stopped: #b5c3ce;
+  --setup: #c5a4ee;
+  background: var(--canvas);
+  color: var(--text);
+}
+body {
+  background: var(--canvas);
+  color: var(--text);
+  margin: 0;
+  padding-bottom: 44px;
+}
+body.dark {
+  color-scheme: dark;
+  --canvas: #101722;
+  --surface: #182231;
+  --soft: #1e2a3b;
+  --border: #334255;
+  --text: #dce6f1;
+  --strong: #edf3f9;
+  --muted: #a1b3c7;
+  --blue: #8cc9ed;
+  --selected: #223c51;
+}
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+input,
+select,
+textarea {
+  outline-offset: 4px;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--blue);
+}
+button,
+a,
+input,
+select {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+button,
+.quiet,
+.primary {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.primary {
+  color: #fff;
+  background: #096a9e;
+  border-color: #096a9e;
+}
+.quiet {
+  color: var(--blue);
+  background: transparent;
+}
+.danger {
+  background: #ae2637;
+  border-color: #ae2637;
+  color: #fff;
+}
+button:hover,
+.quiet:hover {
+  background: var(--selected);
+}
+.primary:hover {
+  background: #07527c;
+}
+.danger:hover {
+  background: #901e2d;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.text-button {
+  border: 0;
+  padding: 0 5px;
+  background: transparent;
+  min-height: 32px;
+  color: var(--blue);
+}
+.icon {
+  width: 34px;
+  padding: 0;
+  font-size: 20px;
+}
+.skip {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  padding: 12px;
+  background: var(--surface);
+  z-index: 100;
+}
+.skip:focus {
+  top: 8px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+[hidden] {
+  display: none !important;
+}
+.topbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 24px;
+  color: #e7f0f7;
+  background: var(--header);
+  border-bottom: 1px solid #36516a;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.brand {
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 228px;
+  flex-shrink: 0;
+  border-right: 1px solid #ffffff26;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 36px;
+  border: 1px solid #ffffff40;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.brand strong {
+  font-size: 13px;
+}
+.brand small {
+  display: block;
+  font-size: 10px;
+  color: #b9cbda;
+  margin-top: 4px;
+}
+.topbar nav {
+  display: flex;
+  height: 100%;
+  gap: 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  padding: 0 17px;
+  color: #bacddd;
+  border-bottom: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nav-item:hover {
+  color: #fff;
+  background: #ffffff08;
+}
+.nav-item[aria-current] {
+  color: #fff;
+  border-color: #ef8052;
+}
+.utilities {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+}
+.configure-link {
+  color: #c7d9e7;
+  font-weight: 500;
+  padding: 10px 0;
+}
+.configure-link[aria-current] {
+  color: white;
+  border-bottom: 2px solid #ef8052;
+}
+.account {
+  color: #deebf6;
+  border: 0;
+  border-left: 1px solid #ffffff26;
+  border-radius: 0;
+  background: transparent;
+  padding-left: 20px;
+  gap: 9px;
+  font-size: 11px;
+}
+.account:hover {
+  background: #ffffff0a;
+}
+.avatar {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff13;
+  font-size: 9px;
+  font-weight: 700;
+}

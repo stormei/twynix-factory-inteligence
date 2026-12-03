@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  color: var(--tx-text-default);
+  min-width: 0;
+}
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+h1 {
+  font-size: 24px;
+  margin: 0;
+}
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-selector select {
+  min-width: 180px;
+  max-width: 320px;
+}
+.site-owner {
+  color: var(--tx-text-muted);
+  font-size: 12px;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dashboard-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--tx-border-muted);
+  margin-bottom: 12px;
+}
+.dashboard-navigation nav {
+  display: flex;
+  overflow: auto;
+  gap: 4px;
+}
+.selected {
+  background: var(--tx-surface-2);
+  border-bottom: 2px solid var(--tx-color-primary);
+}
+.dashboard-navigation i {
+  font-size: 10px;
+  margin-left: 8px;
+}
+.live-status {
+  font-size: 12px;
+  color: var(--tx-text-muted);
+  margin: 10px 0 16px;
+}
+.live-status a {
+  margin-left: 8px;
+}
+.dashboard-workspace {
+  position: relative;
+  min-height: 500px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.with-palette {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.empty {
+  padding: 70px 20px;
+  text-align: center;
+  background: var(--tx-surface-1);
+  border: 1px solid var(--tx-border-muted);
+}
+.empty i {
+  font-size: 30px;
+  color: var(--tx-text-muted);
+  margin-bottom: 15px;
+}
+.empty h2 {
+  font-size: 20px;
+}
+.empty p {
+  color: var(--tx-text-muted);
+}
+.site-selector select {
+  background: var(--tx-surface-1);
+  color: var(--tx-text-default);
+}
+@media (max-width: 760px) {
+  .page-heading,
+  .dashboard-navigation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .with-palette {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .with-palette {
+    grid-template-columns: 1fr;
+  }
+}
+.dashboard-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dashboard-heading h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

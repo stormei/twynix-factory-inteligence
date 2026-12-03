@@ -1,0 +1,38 @@
+<aside>
+  <h3>{{ insights() ? 'Largest recorded losses' : 'Reason breakdown' }}</h3>
+  <p class="scope">
+    Scheduled downtime · {{ dayCount() }}
+    {{ dayCount() === 1 ? 'completed day' : 'completed days' }}
+  </p>
+  @if (insights() && groups().length) {
+    <factory-loss-pareto [groups]="groups()" (selected)="selected.emit($event)" />
+  }
+  @for (r of groups(); track r.label) {
+    <div class="reason-row">
+      <div>
+        <a
+          [routerLink]="['/reports']"
+          queryParamsHandling="merge"
+          [queryParams]="{
+            view: 'downtime',
+            machine: machineId(),
+            reason: r.reasonId || 'unassigned',
+            day: 'all',
+            days: days(),
+          }"
+          >{{ r.label }}</a
+        ><span>{{ duration(r.seconds) }}</span>
+      </div>
+      <div class="bar">
+        <span
+          [style.width.%]="(100 * r.seconds) / longest()"
+          [class.unclassified]="!r.reasonId"
+        ></span>
+      </div>
+      <small>{{ r.count }} intervals</small>
+    </div>
+  } @empty {
+    <p class="scope">No scheduled downtime.</p>
+  }
+  <p class="scope footnote">No-data periods are excluded.</p>
+</aside>

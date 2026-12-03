@@ -1,0 +1,48 @@
+<header>
+  @if (machineId()) {
+    <h2>Alarms</h2>
+  } @else {
+    <h1>Alarms</h1>
+  }
+  <button mat-button type="button" (click)="refresh()" [disabled]="loading() || directoryLoading()">
+    <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> Refresh
+  </button>
+</header>
+<factory-alarm-filters
+  [embedded]="!!machineId()"
+  [selectedId]="selectedId()"
+  [machines]="machines()"
+  [scopeError]="scopeError()"
+  [loading]="loading()"
+  [directoryLoading]="directoryLoading()"
+  [appliedSearch]="appliedSearch"
+  [(status)]="status"
+  [(search)]="search"
+  [(sort)]="sort"
+  (applied)="applyFilters()"
+  (assetChanged)="changeAsset($event)"
+  (searchCleared)="clearSearch()"
+/>
+@if (error() || scopeError()) {
+  <p class="error" role="alert">{{ error() || scopeError() }}</p>
+}
+@if (loading() || directoryLoading()) {
+  <p role="status">Loading alarms…</p>
+} @else if (!error() && !scopeError() && selectedId()) {
+  <factory-alarm-results
+    [alarms]="alarms()"
+    [assetId]="selectedId()"
+    [status]="status"
+    [appliedSearch]="appliedSearch"
+    [canAcknowledge]="access.canConfigure()"
+    [working]="working()"
+    [total]="total()"
+    [readAt]="readAt()"
+    [page]="page()"
+    [hasNext]="hasNext()"
+    [investigation]="investigation"
+    (detailsRequested)="showDetails($event)"
+    (acknowledgeRequested)="acknowledge($event)"
+    (pageRequested)="changePage($event)"
+  />
+}

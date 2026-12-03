@@ -1,0 +1,44 @@
+// Factory-specific adapters for the reused Studio patterns and Material 22.
+// Keep the copied TwynIX primitives free from feature-specific overrides.
+.twx-app-dialog .mat-mdc-dialog-title::before {
+  display: none;
+}
+
+// Existing Factory forms wrap title and close action in one header.
+.twx-app-dialog .dialog-heading:has(> .mat-mdc-dialog-title) {
+  min-height: 68px;
+  gap: var(--tx-space-4);
+  padding: var(--tx-space-4) var(--tx-space-5);
+  border-bottom: 1px solid var(--tx-border-subtle);
+}
+
+.twx-app-dialog .dialog-heading > .mat-mdc-dialog-title {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.twx-tree-row .mdc-button__label {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: var(--tx-space-2);
+}
+
+.twx-tree-row .mdc-button__label > span {
+  min-width: 0;
+  flex: 1;
+}
+
+factory-machine-property-tree .node-row.is-selected .node-label {
+  --mat-text-button-label-text-color: var(--tx-color-link);
+}
+
+.navigation-actions > a.mat-mdc-icon-button > i,
+factory-machine-list .heading-actions > button.mat-mdc-icon-button > i {
+  font-size: 14px;
+}
