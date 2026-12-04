@@ -42,6 +42,11 @@ descriptions. Do not discard that history or document a proposal as implemented.
   Follow [review procedures](docs/agent-workflows.md#critical-code-review). Resolve Critical/High
   findings or obtain explicit authorized acceptance before merge; security-critical code also
   requires qualified human review. AI review never replaces deterministic checks.
+- Follow the [solo workflow and active main protection](docs/DEVELOPMENT.md#solo-workflow-and-main-protection).
+  A PR and both GitHub Actions checks are mandatory; zero required GitHub reviews permits solo
+  work but does not authorize an agent to merge. Obtain explicit human merge authorization and
+  verify current checks and branch protection; do not bypass failing checks or change protection
+  without separate authorization.
 - Keep repository knowledge current using [DEVELOPMENT](docs/DEVELOPMENT.md) and the
   [Definition of Done](docs/DEFINITION_OF_DONE.md). Report PASS, FAIL, NOT VERIFIED or
   NOT APPLICABLE with commands, results, warnings and practical limits.
@@ -50,8 +55,9 @@ Request human approval for significant architecture/permission/schema changes, d
 operations, production configuration/deployment, remote security settings and merges. Do not
 rewrite history, force-push, discard changes or delete branches without authorization. Commit,
 push and PR creation require task authorization; never push directly to main without explicit
-authorization. The current engineering-standard upgrade explicitly forbids all four until the
-user authorizes them. A skill or plan cannot grant permission to perform external actions.
+authorization, and explicit permission does not itself bypass active branch protection. Follow
+the current task's publication limits; previous task approvals do not authorize new work. A skill
+or plan cannot grant permission to perform external actions.
 
 Native project skills live in `.agents/skills/`; `.claude/skills/` contains thin entry points to
 the same procedures. See [agent workflows](docs/agent-workflows.md) for invocation and the
