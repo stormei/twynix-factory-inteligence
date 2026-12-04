@@ -18,17 +18,24 @@
     "test:ui": "npm run prepare:calendar && ng test --watch=false",
     "test:contracts": "tsc -p tsconfig.contracts.json && node --test test/*.test.mjs",
     "prepare:calendar": "node tools/fullcalendar/patch-resize-observer.mjs",
-    "postinstall": "npm run prepare:calendar"
+    "postinstall": "npm run prepare:calendar",
+    "lint": "eslint src test tools eslint.config.mjs --max-warnings=0",
+    "format:check": "node tools/engineering/format-changed.mjs",
+    "check:repository": "node tools/engineering/check-repository.mjs",
+    "check:secrets": "node tools/engineering/secret-check.mjs",
+    "test:tooling": "node --test tools/engineering/*.test.mjs",
+    "audit:dependencies": "npm audit --audit-level=high",
+    "check": "npm run check:repository && npm run check:secrets && npm run lint && npm run typecheck && npm test && npm run test:simulator && npm run test:tooling && npm run build"
   },
   "dependencies": {
     "@angular/cdk": "^22.2.0",
-    "@angular/common": "^22.2.0",
-    "@angular/compiler": "^22.2.0",
-    "@angular/core": "^22.2.0",
-    "@angular/forms": "^22.2.0",
+    "@angular/common": "22.2.5",
+    "@angular/compiler": "22.2.5",
+    "@angular/core": "22.2.5",
+    "@angular/forms": "22.2.5",
     "@angular/material": "^22.2.0",
-    "@angular/platform-browser": "^22.2.0",
-    "@angular/router": "^22.2.0",
+    "@angular/platform-browser": "22.2.5",
+    "@angular/router": "22.2.5",
     "@fontsource/inter": "^5.3.0",
     "@fortawesome/fontawesome-free": "^6.7.2",
     "@fullcalendar/angular": "7.1.0",
@@ -46,16 +53,22 @@
     "vis-timeline": "^8.5.4"
   },
   "devDependencies": {
-    "@angular/build": "^22.2.0",
-    "@angular/cli": "^22.2.0",
-    "@angular/compiler-cli": "^22.2.0",
+    "@angular/build": "22.2.5",
+    "@angular/cli": "22.2.5",
+    "@angular/compiler-cli": "22.2.5",
     "@types/pdfmake": "^0.3.3",
     "@types/qrcode": "^1.5.6",
+    "eslint": "10.16.0",
     "jsdom": "^27.4.0",
     "jsqr": "^1.4.0",
     "pngjs": "^5.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "vitest": "^4.0.18"
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": ">=22.22.3 <23",
+    "npm": ">=10.9.8 <11"
   }
 }
