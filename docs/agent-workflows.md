@@ -3,6 +3,10 @@
 AGENTS.md is the instruction entry point; MASTER_PROMPT.md remains the architecture contract.
 These procedures support Codex and Claude Code without external orchestration. Skills guide
 judgment; deterministic scripts perform checks. Approval applies to scope, not merely a tool call.
+The [solo workflow and active main protection](DEVELOPMENT.md#solo-workflow-and-main-protection)
+is the shared publication policy: PR and both Actions checks are enforced; zero required GitHub
+reviews does not waive independent review, qualified human review where needed or human merge
+authorization. Keep the settings in that reference rather than duplicating them in skills.
 
 ## Native support
 
@@ -153,4 +157,6 @@ merge without approval; local green tests never establish production readiness.
 Inspect status and the relevant contracts → agree criteria/plan for significant work → isolate a
 branch → implement and test → run local checks → independent review → resolve findings → update
 documentation → present evidence → obtain authorization for commit/push/PR → verify remote gates →
-human-controlled merge. The current upgrade stops before commit/push/PR/merge.
+explicit human merge authorization → merge only when branch requirements are satisfied → safely
+update local main if authorized → verify main's post-merge checks. Follow the current task's
+limits; a task prohibiting publication ends with the reviewed diff uncommitted.

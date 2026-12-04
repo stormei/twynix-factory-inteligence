@@ -8,6 +8,7 @@ White-labelable monitoring for small machining workshops, currently branded for 
 - [MASTER_PROMPT.md](MASTER_PROMPT.md): architecture contract and approved product revisions.
 - [Architecture](docs/ARCHITECTURE.md) and [requirements](docs/REQUIREMENTS.md): current boundaries and evidence status.
 - [Development](docs/DEVELOPMENT.md), [testing](docs/TESTING.md) and [contributing](CONTRIBUTING.md): daily workflow and commands.
+- [Solo workflow and protected main](docs/DEVELOPMENT.md#solo-workflow-and-main-protection): mandatory PR and both Actions checks, zero required GitHub reviews, and explicit human merge authorization.
 - [Security](docs/SECURITY.md), [Definition of Done](docs/DEFINITION_OF_DONE.md) and [roadmap](docs/ROADMAP.md).
 - [Engineering upgrade verification](docs/engineering-upgrade-verification.md): dated check results and remaining limitations.
 

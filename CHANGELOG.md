@@ -4,6 +4,8 @@ This changelog records reviewed repository changes from the engineering-standard
 
 ## Unreleased
 
+- Document the owner-approved solo workflow and active main protection; distinguish zero required GitHub reviews from human merge authorization and retain dated publication/CI evidence.
+
 - Establish shared Codex/Claude development instructions, specifications, review procedures and engineering documentation.
 - Add native project workflow skills and deterministic local/CI verification tooling.
 - Extend authentication transport regression coverage without changing application behavior.

@@ -13,5 +13,6 @@ Apply this checklist proportionally to the task. A trivial documentation correct
 - Documentation, requirement/evidence status, migration/rollback notes and material limitations are current. No secret or unrelated user change enters the diff.
 - No unresolved blocking finding is concealed. Report each check as PASS, FAIL, NOT VERIFIED or NOT APPLICABLE with command/environment/evidence where relevant.
 - Required human approvals are recorded. Commit, push, PR creation, merge and deployment occur only when authorized; publication is not required to finish a task explicitly scoped to an uncommitted reviewed diff.
+- When publishing to main, follow the [solo workflow and active protection](DEVELOPMENT.md#solo-workflow-and-main-protection): mandatory PR, both GitHub Actions contexts, current branch/base and resolved conversations. Zero required GitHub reviews does not replace explicit human merge authorization or independent review. Report post-merge main checks when merge is in scope.
 
 Use the PR template when publication is authorized. [Testing](TESTING.md), [security](SECURITY.md) and [agent workflows](agent-workflows.md) explain the supporting procedures. Documentation, AI review and compilation alone never establish production readiness.

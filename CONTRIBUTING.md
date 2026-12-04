@@ -11,9 +11,15 @@ Read [AGENTS.md](AGENTS.md) and [MASTER_PROMPT.md](MASTER_PROMPT.md) before plan
 5. Run the applicable [checks](docs/TESTING.md), inspect their complete results and record warnings, failures and skips honestly.
 6. Request a separate critical review against the intended target branch and approved requirements. Use another agent context when available, or a separate Codex/Claude session. Resolve confirmed findings and rerun affected checks.
 7. Perform functional validation appropriate to the change. Update the relevant documentation and verify the [Definition of Done](docs/DEFINITION_OF_DONE.md).
-8. Commit, push and prepare a PR only when authorized. Use a descriptive imperative commit message and a narrow diff. Verify actual remote checks after publication; a local pass is not a remote CI result. A human approves merging.
+8. Commit, push and prepare a PR only when authorized. Use a descriptive imperative commit message and a narrow diff. Verify both required GitHub Actions checks after publication on the current PR revision; a local pass is not a remote CI result. The branch must be up to date and review conversations resolved. Obtain explicit human authorization before merging, then update local main safely and preserve unrelated files.
 
 The [agent workflows](docs/agent-workflows.md) provide reusable procedures, including specification, security, testing, dependency and release work. A skill invocation does not grant permission for deployment or external writes.
+
+The owner works alone: main requires a PR and both Actions checks, with **zero required approving
+GitHub reviews**. Independent AI review remains part of the workflow, and the owner explicitly
+decides when to merge. Neither AI approval nor green CI is merge authorization. See the
+[current solo policy and verified settings](docs/DEVELOPMENT.md#solo-workflow-and-main-protection).
+Security-critical work still requires qualified human review; zero GitHub reviews does not waive it.
 
 ## Git safeguards
 
